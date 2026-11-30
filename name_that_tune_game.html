@@ -769,11 +769,16 @@
             </button>
 
             <div class="curator-only hidden space-y-2 pt-1">
-              <button id="btn-copy-preset-json" type="button" class="w-full py-2 px-3 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
-                📋 Copy Preset JSON (Curator Mode)
-              </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button id="btn-copy-preset-json" type="button" class="w-full py-2 px-3 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
+                  📋 Copy Compact JSON
+                </button>
+                <button id="btn-download-presets-file" type="button" class="w-full py-2 px-3 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-emerald-300 text-xs font-mono font-semibold transition cursor-pointer">
+                  ⬇ Download presets.json
+                </button>
+              </div>
               <p class="text-[11px] text-gray-400 leading-relaxed">
-                Paste the copied JSON into <code class="text-gray-300">PRESET_PLAYLISTS</code> near the top of <code class="text-gray-300">needledrop.html</code> so every visitor sees it permanently.
+                Drop <code class="text-gray-300">presets.json</code> right next to your HTML file in GitHub—ideal for 85-hour mega-playlists so your HTML stays clean!
               </p>
             </div>
           </div>
@@ -1145,35 +1150,46 @@
       try {
         const pl = await spotifyApiGet(`/playlists/${playlistId}`);
         const rawEntries = [];
-        const itemLimit = 50;
 
         const initialContainer = pl.items || pl.tracks || {};
         const initialItems = Array.isArray(initialContainer.items) ? initialContainer.items : [];
         const expectedTotal = typeof initialContainer.total === "number" ? initialContainer.total : null;
 
         rawEntries.push(...initialItems);
-        let itemOffset = initialItems.length;
+        let nextUrl = initialContainer.next || null;
+
+        // Fallback if Spotify omitted `next` even though more tracks remain
+        if (!nextUrl && expectedTotal !== null && rawEntries.length < expectedTotal) {
+          nextUrl = `/playlists/${playlistId}/items?limit=100&offset=${rawEntries.length}`;
+        }
 
         const seenUrls = new Set();
-        let nextUrl = (expectedTotal === null || itemOffset < expectedTotal)
-          ? `/playlists/${playlistId}/items?limit=${itemLimit}&offset=${itemOffset}`
-          : null;
-
         while (nextUrl && !seenUrls.has(nextUrl)) {
           seenUrls.add(nextUrl);
-          const itemsPage = await spotifyApiGet(nextUrl);
-          const pageItems = Array.isArray(itemsPage.items) ? itemsPage.items : [];
-          if (!pageItems.length) break;
-
-          rawEntries.push(...pageItems);
-          itemOffset += pageItems.length;
-
-          const pageTotal = typeof itemsPage.total === "number" ? itemsPage.total : expectedTotal;
-          if (pageTotal !== null && itemOffset >= pageTotal) {
-            break;
+          let itemsPage;
+          try {
+            itemsPage = await spotifyApiGet(nextUrl);
+          } catch (pageErr) {
+            // If /items fails on older/newer playlist shapes, retry equivalent /tracks URL
+            if (nextUrl.includes("/items")) {
+              const fallbackTracksUrl = nextUrl.replace("/items", "/tracks");
+              itemsPage = await spotifyApiGet(fallbackTracksUrl);
+            } else {
+              throw pageErr;
+            }
           }
 
-          nextUrl = `/playlists/${playlistId}/items?limit=${itemLimit}&offset=${itemOffset}`;
+          const pageItems = Array.isArray(itemsPage.items) ? itemsPage.items : [];
+          rawEntries.push(...pageItems);
+
+          if (itemsPage.next) {
+            nextUrl = itemsPage.next;
+          } else if (expectedTotal !== null && rawEntries.length < expectedTotal && pageItems.length > 0) {
+            const baseEndpoint = nextUrl.includes("/tracks") ? "tracks" : "items";
+            nextUrl = `/playlists/${playlistId}/${baseEndpoint}?limit=100&offset=${rawEntries.length}`;
+          } else {
+            nextUrl = null;
+          }
         }
 
         const tracks = [];
@@ -1636,12 +1652,33 @@
     /* =========================================================================
        5. PLAYLIST STORAGE & PLAYER PROFILES / STATS
        ========================================================================= */
+    let externalPresetPlaylists = [];
+
+    async function loadExternalPresetsJson() {
+      try {
+        const res = await fetch("./presets.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (Array.isArray(data.playlists) ? data.playlists : []);
+        externalPresetPlaylists = list.filter((pl) => pl && Array.isArray(pl.tracks) && pl.tracks.length > 0);
+      } catch (_) {
+        // Optional file; silently ignore if presets.json isn't hosted yet
+      }
+    }
+
     function loadAllPlaylists() {
       let custom = [];
       try {
         custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
       } catch (_) {}
-      allPlaylists = [...PRESET_PLAYLISTS, ...(Array.isArray(custom) ? custom : [])];
+      const seenIds = new Set();
+      const merged = [];
+      [...PRESET_PLAYLISTS, ...externalPresetPlaylists, ...(Array.isArray(custom) ? custom : [])].forEach((pl) => {
+        if (!pl || seenIds.has(pl.id)) return;
+        seenIds.add(pl.id);
+        merged.push(pl);
+      });
+      allPlaylists = merged;
     }
 
     function saveCustomPlaylist(newPl) {
@@ -2431,6 +2468,7 @@
     document.addEventListener("DOMContentLoaded", async () => {
       await handleSpotifyOAuthCallbackIfPresent();
       applyCuratorVisibility();
+      await loadExternalPresetsJson();
       loadAllPlaylists();
       renderPlaylistDropdown();
       renderStatsModal();
@@ -2598,9 +2636,48 @@
           curator: "Curated Preset",
           daylistVibe: vibe,
           distractorVibes: ["Sunday morning acoustic coffeehouse", "90s stadium rock power ballads", "late-night Tokyo jazz fusion"],
-          tracks: stagedTracks.map(({ title, artist, year, note }) => ({ title, artist, year, note: note || "" }))
+          tracks: stagedTracks.map(({ title, artist, year, note }) => {
+            const entry = { title, artist, year };
+            if (note) entry.note = note;
+            return entry;
+          })
         };
-        copyTextFallback(JSON.stringify(exportObj, null, 2), "Copied Preset JSON! Paste into PRESET_PLAYLISTS in needledrop.html.");
+        copyTextFallback(JSON.stringify(exportObj), "Copied compact Preset JSON (single-line, zero bloat)!");
+      });
+
+      document.getElementById("btn-download-presets-file").addEventListener("click", () => {
+        if (!stagedTracks.length) {
+          showToast("Stage a playlist first before downloading presets.json.", "error");
+          return;
+        }
+        const title = document.getElementById("staged-playlist-title").value.trim() || "Curated Playlist";
+        const vibe = document.getElementById("staged-playlist-vibe").value.trim() || title.toLowerCase();
+        const newPreset = {
+          id: `preset-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          title,
+          curator: "Curated Preset",
+          daylistVibe: vibe,
+          distractorVibes: ["Sunday morning acoustic coffeehouse", "90s stadium rock power ballads", "late-night Tokyo jazz fusion"],
+          tracks: stagedTracks.map(({ title, artist, year, note }) => {
+            const entry = { title, artist, year };
+            if (note) entry.note = note;
+            return entry;
+          })
+        };
+        const combined = [
+          ...externalPresetPlaylists.filter((p) => p.id !== newPreset.id),
+          newPreset
+        ];
+        const blob = new Blob([JSON.stringify(combined)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "presets.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded presets.json (${combined.length} external preset${combined.length === 1 ? "" : "s"})! Upload it next to your HTML file.`, "success");
       });
 
       // Stats & Profiles Modal
