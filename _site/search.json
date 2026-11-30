@@ -60,7 +60,7 @@
     "href": "posts/teaching-reflections.html",
     "title": "On Teaching Mathematics",
     "section": "",
-    "text": "One of my cohort members at UConn posed the following question as we were discussing our teaching statements:\nSeemed like a pretty simple question when I first heard it … but no response that I could come up with on the spot felt sufficient. Over time my thoughts on what the overarching goal(s) are (hopefully) be collected here, along with practices aimed at reaching them. Some entries will be from my own stream of consciousness, others will stem from student feedback, and others will follow from discussions with other math educators."
+    "text": "One of my cohort members at UConn posed the following question as we were discussing our teaching statements:\nSeemed like a pretty simple question when I first heard it … but no response that I could come up with on the spot felt sufficient. Over time my thoughts on what the overarching goal(s) are will (hopefully) be collected here, along with practices aimed at reaching them. Some entries will be from my own stream of consciousness, others will stem from student feedback, and others will follow from discussions with other math educators."
   },
   {
     "objectID": "posts/teaching-reflections.html#i.-goals-of-teaching-mathematics",
@@ -74,7 +74,7 @@
     "href": "posts/teaching-reflections.html#ii.-thoughts-on-how-to-arrive-at-teaching-goals",
     "title": "On Teaching Mathematics",
     "section": "II. Thoughts on How to Arrive at Teaching Goals",
-    "text": "II. Thoughts on How to Arrive at Teaching Goals\n\n1. Emphasize that solving a problem should feel like defending a case in court, winning an argument, or telling a story in logic.\nMany students have been shown that math is about pushing numbers and symbols around on the page like stones in curling. Up to a certain point this works, but it’s not a robust methodology. Even though math machinery can be abstract nonsense, it doesn’t mean we can’t use words to explain ourselves! On the contrary, using words to justify nontrivial steps highilights the logical foundation for the readers (and writer) of the solution/proof.\n\n\n2. Be Willing to Zoom Out\nThe meaning behind this phrase is twofold for me.\n\n\nSee the mathematical forest through the trees.\n\nThis is what conceptual understanding is all about. We’re trying to create a mental map that guides our arguments; to build such a thing we have to make note of every branch and boulder, and we do this through many examples. It would be untenable to sift through this exhaustive logbook (pun intended) all the time, so a huge part of learning is figuring out what the important landmarks are.\n\n\n\nLet students know you relate to them on a human level!\n\nThis gets an exclamation because it’s often forgotten when we’re laser focused on the concepts we want to help them understand; life outside of mathematics can get lost when we dive down the rabbit hole. This can be effective with some audiences, wading with them into the depths of this fantasy world for an entire lecture (particularly majors or those who are acclimated to being absorbed in abstraction), but many people appreciate coming up for air now and then. Tell a story or a joke, make a song reference (my personal favorite), just something to let people know that they can relax. Of course, don’t waste a bunch of time doing this or break the rhythm of your explanation, and be authentic. An environment which lets students feel calm is more conducive to learning.\n\n\n\n3. Don’t Undervalue Bookkeeping\nOrganization plays a role in problem solving that often goes unnoticed. This is true in terms of identifying hypotheses and using efficient data structures throughout an argument, but also writing in a physically organized fashion. As instructors we harp on readable answers because mathematics is about the communication of ideas (rightfully so), but writing clearly can also help the student find their way to a correct proof or numeric answer."
+    "text": "II. Thoughts on How to Arrive at Teaching Goals\n\n1. Emphasize that solving a problem should feel like defending a case in court, winning an argument, or telling a story in logic.\nMany students have been shown that math is about pushing numbers and symbols around on the page like stones in curling. Up to a certain point this works, but it’s not a robust methodology. Even though math machinery can be abstract nonsense, it doesn’t mean we can’t use words to explain ourselves! On the contrary, using words to justify nontrivial steps highilights the logical foundation for the readers (and writer) of the solution/proof.\n\n\n2. Be Willing to Zoom Out\nThe meaning behind this phrase is twofold for me.\n\n\nSee the mathematical forest through the trees.\n\nThis is what conceptual understanding is all about. We’re trying to create a mental map that guides our arguments; to build such a thing we have to make note of every branch and boulder, and we do this through many examples. It would be untenable to sift through this exhaustive logbook (pun intended) all the time, so a huge part of learning is figuring out what the important landmarks are.\n\n\n\nLet students know you relate to them on a human level!\n\nThis gets an exclamation because it’s often forgotten when we’re laser focused on the concepts we want to help them understand; life outside of mathematics can get lost when we dive down the rabbit hole. This can be effective with some audiences, wading with them into the depths of this fantasy world for an entire lecture (particularly majors or those who are acclimated to being absorbed in abstraction), but many people appreciate coming up for air now and then. Tell a story or a joke, make a song reference (my personal favorite), just something to let people know that they can relax. Of course, don’t waste a bunch of time doing this or break the rhythm of your explanation, and be authentic. An environment which lets students feel calm is more conducive to learning.\n\n\n\n3. Don’t Undervalue Bookkeeping\nOrganization plays a role in problem solving that frequently goes unnoticed. This is true in terms of identifying hypotheses and using efficient data structures throughout an argument, but also writing in a physically organized fashion. As instructors we harp on readable answers because mathematics is about the communication of ideas (rightfully so), but when a student writes more clearly it sometimes helps them find their way to a correct proof or numeric answer. Scattered thoughts that wander hither, thither, and yon across the page are more likely to get lost. Scratchwork is allowed to be chaotic, but putting that chaos into a clear, readable form (time permitting) for a final answer is huge!"
   },
   {
     "objectID": "research.html",
@@ -158,7 +158,14 @@
     "href": "notes/odes/index.html",
     "title": "Ordinary Differential Equations",
     "section": "",
-    "text": "A selection of content from MATH 2410: Elementary Differential Equations at UConn which I wrote during Spring 2024 as the instructor of record. My only quibble with my past self regarding these notes is that I wish I had typed up the solutions rather than writing them in by hand!"
+    "text": "A selection of content from MATH 2410: Elementary Differential Equations at UConn which I wrote during Spring 2024 as the instructor of record. My only quibble with my past self regarding these notes is that I wish I had typed more instead of writing by hand!\n\nSyllabus\nMath 2410 Syllabus - Spring 2025\n\n\nHandwritten Lecture notes\nWeek 1\nWeek 2\nWeek 3\nWeek 4\n\n\nWeekly Review Problems\nWeek 7 Review (Solutions)\nWeek 8 Review (Solutions)\nWeek 9 Review (Solutions)\n\n\nQuizzes\nQuiz 1 (Rubric)\nQuiz 2 (Rubric)\nQuiz 3 (Rubric)"
+  },
+  {
+    "objectID": "notes/odes/index.html#handwritten-lecture-notes",
+    "href": "notes/odes/index.html#handwritten-lecture-notes",
+    "title": "Ordinary Differential Equations",
+    "section": "Handwritten Lecture notes",
+    "text": "Handwritten Lecture notes\nWeek 1\nWeek 2\nWeek 3\nWeek 4"
   },
   {
     "objectID": "notes/odes/index.html#weekly-review-problems",
@@ -196,10 +203,10 @@
     "text": "Example\nLet\n\\[ f(x,y)=x^2+2y^2. \\]\n\n\n\n\n\n\nHint\n\n\n\n\n\nCalculate the two partial derivatives separately.\n\n\n\n\n\n\n\n\n\nSolution\n\n\n\n\n\nWe obtain\n\\[\nf_x=2x,\\qquad f_y=4y,\n\\]\nso\n\\[\n\\nabla f(x,y)=\\langle 2x,4y\\rangle.\n\\]\nAt \\((1,2)\\), this becomes\n\\[\n\\nabla f(1,2)=\\langle 2,8\\rangle.\n\\]"
   },
   {
-    "objectID": "notes/odes/index.html#handwritten-lecture-notes",
-    "href": "notes/odes/index.html#handwritten-lecture-notes",
+    "objectID": "notes/odes/index.html#syllabus",
+    "href": "notes/odes/index.html#syllabus",
     "title": "Ordinary Differential Equations",
-    "section": "Handwritten Lecture notes",
-    "text": "Handwritten Lecture notes\nWeek 1\nWeek 2\nWeek 3\nWeek 4"
+    "section": "Syllabus",
+    "text": "Syllabus\nMath 2410 Syllabus - Spring 2025"
   }
 ]

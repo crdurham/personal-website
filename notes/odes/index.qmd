@@ -5,9 +5,13 @@ title: "Ordinary Differential Equations"
 A selection of content from MATH 2410: Elementary Differential Equations
 at UConn which I wrote during Spring 2024 as the instructor of record. My only
 quibble with my past self regarding these notes is that I wish I had 
-typed up the solutions rather than writing them in by hand!
+typed more instead of writing by hand!
 
-## Handwritten Lecture notes
+### Syllabus
+
+[Math 2410 Syllabus - Spring 2025](/files/MATH_2410Q_Spring_2025_Syllabus_014.pdf)
+
+### Handwritten Lecture notes
 
 [Week 1](/files/Week 1.pdf)
 
@@ -17,7 +21,7 @@ typed up the solutions rather than writing them in by hand!
 
 [Week 4](/files/Week 4.pdf)
 
-## Weekly Review Problems
+### Weekly Review Problems
 
 [Week 7 Review](/files/Week_7_Review.pdf) ([Solutions](/files/Week_7_Review_Sols.pdf))
 
@@ -25,7 +29,7 @@ typed up the solutions rather than writing them in by hand!
 
 [Week 9 Review](/files/Week_9_Review.pdf) ([Solutions](/files/Week_9_Review_Sols.pdf))
 
-## Quizzes
+### Quizzes
 
 [Quiz 1](/files/MATH_2410Q__Quiz_1-4.pdf) ([Rubric](/files/MATH_2410Q__Quiz_1_RUBRIC.pdf))
 

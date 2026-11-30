@@ -18,6 +18,8 @@ website:
         text: Teaching
       - href: writing.qmd
         text: Writing
+      - href: name_that_tune_game.html
+        text: Name-That-Tune
 
   page-footer:
     left: "© 2026 Cole Durham"
