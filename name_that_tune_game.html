@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Name That Tune — Spotify Trivia &amp; Music Timeline</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lounge: {
+              950: '#101216',
+              900: '#171920',
+              800: '#21242e',
+              700: '#2d313e',
+              600: '#3e4454',
+            },
+            spotify: {
+              500: '#1DB954',
+              400: '#1ed760',
+            },
+            seagreen: {
+              600: '#247347',
+              500: '#2E8B57',
+              400: '#3CB371',
+              300: '#6EE7B7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      background-color: #101216;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .lounge-card {
+      background-color: #171920;
+      border: 1px solid #2d313e;
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    .lounge-subcard {
+      background-color: #21242e;
+      border: 1px solid #2d313e;
+    }
+
+    /* Tactile Vinyl Disc */
+    .vinyl-disc {
+      background:
+        radial-gradient(circle at center, #101216 0%, #101216 14%, #3CB371 14.5%, #2E8B57 27%, #171920 27.5%, #171920 100%),
+        repeating-radial-gradient(circle at center, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 2px, transparent 5px);
+      box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.8), inset 0 0 0 2px rgba(60, 179, 113, 0.3);
+    }
+
+    .vinyl-grooves {
+      background: repeating-radial-gradient(
+        circle at center,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 1px,
+        transparent 1.5px,
+        transparent 4.5px
+      );
+    }
+
+    @keyframes vinylSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spinning { animation: vinylSpin 4.2s linear infinite; }
+    .spinning-paused { animation: vinylSpin 4.2s linear infinite; animation-play-state: paused; }
+
+    @keyframes eqDance {
+      0%, 100% { transform: scaleY(0.25); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar { transform-origin: bottom; animation: eqDance 0.65s ease-in-out infinite; }
+    .eq-paused .eq-bar { animation: none; transform: scaleY(0.2); }
+
+    @keyframes slotPulse {
+      0%, 100% { border-color: rgba(60, 179, 113, 0.45); background-color: rgba(46, 139, 87, 0.08); }
+      50% { border-color: rgba(110, 231, 183, 0.9); background-color: rgba(46, 139, 87, 0.2); }
+    }
+    .timeline-slot-btn { animation: slotPulse 2.4s ease-in-out infinite; }
+    .timeline-slot-btn:hover { animation: none; border-color: #6EE7B7; background-color: rgba(46, 139, 87, 0.28); }
+
+    .timeline-scroll::-webkit-scrollbar { height: 8px; }
+    .timeline-scroll::-webkit-scrollbar-track { background: #171920; border-radius: 9999px; }
+    .timeline-scroll::-webkit-scrollbar-thumb { background: #3e4454; border-radius: 9999px; }
+    .timeline-scroll::-webkit-scrollbar-thumb:hover { background: #3CB371; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-seagreen-500/30 selection:text-seagreen-300">
+
+  <!-- =========================================================================
+       CURATOR CONFIGURATION BLOCK
+       1. SPOTIFY_CLIENT_ID: Paste your Spotify App Client ID from
+          https://developer.spotify.com/dashboard once, and every visitor gets a
+          one-click "Sign in with Spotify" button with zero setup.
+       2. PRESET_PLAYLISTS: Add your own permanent playlists here (visit this
+          page with ?curator=1 in the URL to reveal the Preset JSON exporter).
+          Preset playlists play for ALL visitors (even without Spotify login)
+          and never affect your Spotify listening stats!
+       ========================================================================= -->
+  <script>
+    const SPOTIFY_CLIENT_ID = ""; // Optional: Paste your 32-char Spotify Client ID here for 1-click visitor login
+
+    const PRESET_PLAYLISTS = [
+      {
+        id: "lecture-art-rock-prog",
+        title: "Lecture Picks: Art Rock & Prog",
+        curator: "Curated Syllabus Crate",
+        daylistVibe: "Tuesday morning lecture hall prog & art rock",
+        distractorVibes: [
+          "late-night 2010s synthpop study session",
+          "90s Pacific Northwest garage fuzz",
+          "golden era Motown Sunday brunch"
+        ],
+        tracks: [
+          { title: "Shine On You Crazy Diamond (Pts. 1-5)", artist: "Pink Floyd", year: 1975, note: "Week 1: Four-note Bb–F–G–E motif anchoring the Wish You Were Here suite." },
+          { title: "21st Century Schizoid Man", artist: "King Crimson", year: 1969, note: "Week 2: Heavy jazz-rock unison riffing and distorted vocals." },
+          { title: "Roundabout", artist: "Yes", year: 1971, note: "Week 3: Acoustic harmonic intro giving way to Rickenbacker bass counterpoint." },
+          { title: "Tom Sawyer", artist: "Rush", year: 1981, note: "Week 4: Oberheim synth sweep paired with 7/8 time signature shifts." },
+          { title: "Solsbury Hill", artist: "Peter Gabriel", year: 1977, note: "Week 5: Effortless 7/4 meter that feels as natural as 4/4 pop." },
+          { title: "Once in a Lifetime", artist: "Talking Heads", year: 1980, note: "Week 6: Polyrhythmic Afrobeat-inspired pulse produced by Brian Eno." },
+          { title: "Paranoid Android", artist: "Radiohead", year: 1997, note: "Week 7: Multi-movement suite inspired by Beatles' 'Happiness Is a Warm Gun'." },
+          { title: "Heroes", artist: "David Bowie", year: 1977, note: "Week 8: Berlin Trilogy centerpiece with Robert Fripp's three-track E-Bow guitar." },
+          { title: "The Musical Box", artist: "Genesis", year: 1971, note: "Week 9: Pastoral 12-string counterpoint erupting into theatrical climax." },
+          { title: "Running Up That Hill (A Deal with God)", artist: "Kate Bush", year: 1985, note: "Week 10: Fairlight CMI sampling and insistent percussion." }
+        ]
+      },
+      {
+        id: "90s-alt-grunge",
+        title: "90s Alt & Grunge Essentials",
+        curator: "Archive Crate",
+        daylistVibe: "angsty 90s basement fuzz & flannel nostalgia",
+        distractorVibes: [
+          "70s yacht rock sunset cruise",
+          "2020s bedroom hyperpop energy",
+          "classic Blue Note hard bop"
+        ],
+        tracks: [
+          { title: "In Bloom", artist: "Nirvana", year: 1991, note: "Nevermind's masterclass in Pop-meets-Punk melodic hooks." },
+          { title: "Alive", artist: "Pearl Jam", year: 1991, note: "Classic rock guitar heroics channelled into Seattle urgency." },
+          { title: "Black Hole Sun", artist: "Soundgarden", year: 1994, note: "Psychedelic chord voicings drenched in Leslie speaker swirl." },
+          { title: "1979", artist: "The Smashing Pumpkins", year: 1995, note: "Drum-machine loop and nostalgic tape-saturated guitar textures." },
+          { title: "Say It Ain't So", artist: "Weezer", year: 1994, note: "Clean arpeggiated verses exploding into a power-chord chorus." },
+          { title: "Rooster", artist: "Alice in Chains", year: 1992, note: "Haunting vocal harmonies built on minor-third intervals." },
+          { title: "Karma Police", artist: "Radiohead", year: 1997, note: "Piano-driven descent with a classic Beatles 'Sexy Sadie' cadence." },
+          { title: "Cut Your Hair", artist: "Pavement", year: 1994, note: "Slacker-rock irony wrapped in catchy indie hooks." },
+          { title: "Army of Me", artist: "Björk", year: 1995, note: "Industrial low-end bassline paired with soaring vocal delivery." },
+          { title: "Glory Box", artist: "Portishead", year: 1994, note: "Bristol trip-hop built on an Isaac Hayes sample." }
+        ]
+      },
+      {
+        id: "all-time-groove-soul",
+        title: "All-Time Groove & Soul (1965–2024)",
+        curator: "Timeline Special",
+        daylistVibe: "Sunday morning vinyl soul & funk pocket",
+        distractorVibes: [
+          "minimalist ambient focus for calculus",
+          "dark Scandinavian black metal",
+          "early 2000s underground backpack rap"
+        ],
+        tracks: [
+          { title: "Like a Rolling Stone", artist: "Bob Dylan", year: 1965, note: "Al Kooper's improvised Hammond organ riff." },
+          { title: "What's Going On", artist: "Marvin Gaye", year: 1971, note: "Lush orchestral soul and multi-tracked vocal warmth." },
+          { title: "Superstition", artist: "Stevie Wonder", year: 1972, note: "Dual Hohner Clavinet tracks locking into an unstoppable funk pocket." },
+          { title: "September", artist: "Earth, Wind & Fire", year: 1978, note: "Irresistible horn stabs and joyful dancefloor syncopation." },
+          { title: "Take On Me", artist: "a-ha", year: 1985, note: "Two-and-a-half-octave vocal leap over crisp 169 BPM synth-pop." },
+          { title: "Crazy", artist: "Gnarls Barkley", year: 2006, note: "Spaghetti-western soul groove driven by CeeLo Green's vocal." },
+          { title: "Get Lucky", artist: "Daft Punk", year: 2013, note: "Nile Rodgers' precision funk rhythm guitar meets French touch vocoders." },
+          { title: "Redbone", artist: "Childish Gambino", year: 2016, note: "P-Funk-inspired slowed-down groove and falsetto lead." },
+          { title: "Blinding Lights", artist: "The Weeknd", year: 2019, note: "80s new-wave synth pulse that became the biggest Hot 100 hit of all time." },
+          { title: "Espresso", artist: "Sabrina Carpenter", year: 2024, note: "Breezy disco-funk guitar loop and summer pop hooks." }
+        ]
+      }
+    ];
+  </script>
+
+  <!-- =========================================================================
+       TOP HEADER BAR
+       ========================================================================= -->
+  <header class="border-b border-lounge-700 bg-lounge-900/95 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full vinyl-disc flex items-center justify-center shrink-0">
+          <div class="w-2.5 h-2.5 rounded-full bg-lounge-950 border border-seagreen-300/70"></div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">Name That Tune</h1>
+            <span class="hidden sm:inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-seagreen-500/20 text-seagreen-300 border border-seagreen-400/35">
+              Spotify + Timeline
+            </span>
+          </div>
+          <p class="text-[11px] text-gray-400 hidden sm:block">
+            Song Trivia · Music Timeline · Daylist Guessing
+          </p>
+        </div>
+      </div>
+
+      <!-- View Navigation -->
+      <nav class="flex items-center gap-1 bg-lounge-950 p-1 rounded-xl border border-lounge-700">
+        <button type="button" data-nav="play" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-seagreen-400 text-lounge-950 cursor-pointer">
+          Play Game
+        </button>
+        <button type="button" data-nav="playlists" class="nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-gray-300 hover:text-white cursor-pointer">
+          Custom Playlists
+        </button>
+      </nav>
+
+      <!-- Spotify Sign-In Pill + Curator Toggle + Player Stats Button -->
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-header-spotify"
+          type="button"
+          class="px-3 py-1.5 rounded-xl bg-spotify-500 hover:bg-spotify-400 text-lounge-950 font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+          </svg>
+          <span id="header-spotify-label">Sign in with Spotify</span>
+        </button>
+
+        <button
+          id="btn-open-stats"
+          type="button"
+          class="px-3 py-1.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-xs font-semibold text-gray-100 flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <span class="w-2 h-2 rounded-full bg-seagreen-400"></span>
+          <span id="header-profile-name">Guest</span>
+          <span class="text-gray-400 font-mono text-[11px] border-l border-lounge-600 pl-1.5">Stats</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast-bar" class="hidden fixed bottom-4 right-4 z-50 max-w-md px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+    <span id="toast-msg"></span>
+    <button id="toast-close" type="button" class="text-xs opacity-75 hover:opacity-100 px-1 cursor-pointer">✕</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- =======================================================================
+         VIEW 1: PLAY GAME (LOBBY + ACTIVE STAGE)
+         ======================================================================= -->
+    <section id="view-play" class="space-y-6">
+
+      <!-- Setup Lobby -->
+      <div id="lobby-panel" class="lounge-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-lounge-700 pb-4">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Session Setup</span>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Choose Mode &amp; Playlist</h2>
+          </div>
+          <!-- 1P vs Multiplayer Pass & Play -->
+          <div class="flex items-center gap-1 bg-lounge-950 p-1 rounded-xl border border-lounge-700">
+            <button id="btn-players-1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-lounge-800 text-seagreen-300 border border-seagreen-400/40 cursor-pointer">
+              1P Solo
+            </button>
+            <button id="btn-players-multi" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white cursor-pointer">
+              Multiplayer (2–8P)
+            </button>
+          </div>
+        </div>
+
+        <!-- Multiplayer Roster Setup (2–8 Players) -->
+        <div id="multi-player-bar" class="hidden space-y-3 bg-lounge-950/70 p-3.5 rounded-xl border border-lounge-700">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">
+              Pass &amp; Play Roster (<span id="roster-count-label">2</span> Players)
+            </span>
+            <button id="btn-add-player" type="button" class="px-2.5 py-1 rounded-lg bg-seagreen-500/20 hover:bg-seagreen-400 text-seagreen-300 hover:text-lounge-950 font-mono font-bold text-xs transition cursor-pointer">
+              + Add Player
+            </button>
+          </div>
+          <div id="player-roster-inputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Game Mode Selection -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" data-mode="ntt" class="mode-card-btn text-left p-4 rounded-xl border-2 border-seagreen-400 bg-seagreen-500/15 transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-display font-bold text-base text-white">Name That Tune</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-seagreen-500/20 text-seagreen-300">1.5s → 20s</span>
+            </div>
+            <p class="text-xs text-gray-300 leading-relaxed">
+              Progressive audio snippets. Guess the song title quickly with fuzzy autocomplete matching for maximum points.
+            </p>
+          </button>
+
+          <button type="button" data-mode="hitster" class="mode-card-btn text-left p-4 rounded-xl border border-lounge-700 bg-lounge-800/60 hover:border-lounge-600 transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-display font-bold text-base text-white">Music Timeline</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-lounge-700 text-seagreen-300">Years</span>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Hear a mystery track and place it chronologically before, between, or after existing year cards on your timeline.
+            </p>
+          </button>
+
+          <button type="button" data-mode="daylist" class="mode-card-btn text-left p-4 rounded-xl border border-lounge-700 bg-lounge-800/60 hover:border-lounge-600 transition cursor-pointer">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-display font-bold text-base text-white">Guess the Daylist</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-lounge-700 text-seagreen-300">4×5s Medley</span>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Plays 4 rapid 5-second clips back-to-back from a mystery playlist. Deduce the playlist's niche title or vibe!
+            </p>
+          </button>
+        </div>
+
+        <!-- Playlist Selector + Mode Options + Start Button -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1 items-end">
+          <div class="lg:col-span-5">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="playlist-select" class="text-[11px] font-mono uppercase tracking-wider text-gray-400">
+                Select Playlist
+              </label>
+              <button id="btn-quick-sync-spotify" type="button" class="text-[11px] font-mono text-seagreen-300 hover:underline cursor-pointer">
+                + Load My Spotify Playlists
+              </button>
+            </div>
+            <select id="playlist-select" class="w-full rounded-xl bg-lounge-800 border border-lounge-600 px-3.5 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-seagreen-400 cursor-pointer"></select>
+          </div>
+
+          <!-- Hitster Options -->
+          <div id="hitster-options-box" class="hidden lg:col-span-4 grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="hitster-goal-select" class="block text-[11px] font-mono uppercase tracking-wider text-gray-400 mb-1.5">Cards to Win</label>
+              <select id="hitster-goal-select" class="w-full rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2.5 text-sm text-white cursor-pointer">
+                <option value="5">5 Cards (Quick)</option>
+                <option value="7">7 Cards (Medium)</option>
+                <option value="10" selected>10 Cards (Classic)</option>
+              </select>
+            </div>
+            <div class="flex flex-col justify-end">
+              <label class="flex items-center gap-2 rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2.5 text-xs text-gray-200 cursor-pointer select-none">
+                <input id="hitster-exact-toggle" type="checkbox" checked class="rounded text-seagreen-500 focus:ring-seagreen-400 bg-lounge-950 border-lounge-600" />
+                <span>Exact Year +500</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Standard Rounds Option -->
+          <div id="standard-options-box" class="lg:col-span-4">
+            <label for="rounds-select" class="block text-[11px] font-mono uppercase tracking-wider text-gray-400 mb-1.5">Session Length</label>
+            <select id="rounds-select" class="w-full rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2.5 text-sm text-white cursor-pointer">
+              <option value="5" selected>5 Rounds</option>
+              <option value="8">8 Rounds</option>
+              <option value="10">10 Rounds</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <button id="btn-start-game" type="button" class="w-full py-2.5 px-5 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 active:scale-[0.99] text-lounge-950 font-display font-bold text-sm sm:text-base shadow-lg shadow-seagreen-500/20 transition cursor-pointer">
+              Start Round ▶
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           ACTIVE GAME STAGE
+           ===================================================================== -->
+      <div id="active-game-stage" class="hidden space-y-5">
+
+        <!-- Top Turn & Scoreboard Bar -->
+        <div class="lounge-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <button id="btn-back-lobby" type="button" class="px-3 py-1.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-xs font-medium text-gray-300 transition cursor-pointer">
+              ← Setup
+            </button>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="active-mode-badge" class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-seagreen-500/20 text-seagreen-300 font-semibold"></span>
+                <span id="active-round-counter" class="text-xs font-mono text-gray-400"></span>
+              </div>
+              <h3 id="active-playlist-heading" class="font-display font-bold text-base sm:text-lg text-white truncate max-w-xs sm:max-w-md"></h3>
+            </div>
+          </div>
+          <div id="scoreboard-container" class="flex items-center gap-3"></div>
+        </div>
+
+        <!-- 2P Couch Pass-and-Play Curtain -->
+        <div id="pass-curtain-panel" class="hidden lounge-card rounded-2xl p-8 text-center space-y-4 border-seagreen-400/50">
+          <div class="w-14 h-14 rounded-full vinyl-disc mx-auto flex items-center justify-center">
+            <div class="w-3.5 h-3.5 rounded-full bg-lounge-950 border border-seagreen-300"></div>
+          </div>
+          <div class="space-y-1">
+            <span class="text-xs font-mono uppercase tracking-widest text-seagreen-300">Pass the Device</span>
+            <h3 id="pass-curtain-heading" class="font-display text-2xl font-bold text-white">Player 2's Turn</h3>
+            <p class="text-sm text-gray-400 max-w-md mx-auto">Hand over the device before spinning so the track stays hidden.</p>
+          </div>
+          <button id="btn-ready-next-player" type="button" class="px-6 py-3 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-sm shadow-lg transition cursor-pointer">
+            I'm Ready — Spin Track
+          </button>
+        </div>
+
+        <!-- Main Turntable & Mode Interaction Workspace -->
+        <div id="gameplay-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- Left Column: Turntable Audio Player (5 cols) -->
+          <div class="lg:col-span-5 lounge-card rounded-2xl p-5 flex flex-col items-center text-center space-y-4">
+            <div class="w-full flex items-center justify-between text-xs font-mono text-gray-400">
+              <span id="audio-source-badge" class="px-2 py-0.5 rounded bg-lounge-800 border border-lounge-700 text-gray-300">iTunes 30s Preview</span>
+              <span>Space = Play/Pause</span>
+            </div>
+
+            <!-- Spinning Vinyl Record -->
+            <div class="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center my-1">
+              <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="56" fill="none" stroke="#2d313e" stroke-width="4" />
+                <circle id="vinyl-progress-ring" cx="60" cy="60" r="56" fill="none" stroke="#3CB371" stroke-width="4" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" class="transition-all duration-100" />
+              </svg>
+
+              <div id="vinyl-record" class="w-36 h-36 sm:w-40 sm:h-40 rounded-full vinyl-disc spinning-paused relative flex items-center justify-center overflow-hidden">
+                <div class="absolute inset-0 vinyl-grooves rounded-full"></div>
+                <div class="w-16 h-16 rounded-full bg-seagreen-400 border-2 border-lounge-950 flex flex-col items-center justify-center p-1 relative overflow-hidden shadow-inner">
+                  <img id="vinyl-center-art" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover" />
+                  <div id="vinyl-center-mystery" class="text-[9px] font-mono font-bold text-lounge-950 leading-tight uppercase">
+                    SIDE A<br/>33 RPM
+                  </div>
+                  <div class="w-3 h-3 rounded-full bg-lounge-950 border border-seagreen-300/70 z-10 mt-0.5"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Equalizer Bars -->
+            <div id="audio-eq-bars" class="eq-paused h-6 flex items-end justify-center gap-1 w-36" aria-hidden="true">
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.00s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.14s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.28s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.08s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.22s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.35s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.11s"></span>
+              <span class="eq-bar w-1.5 h-full rounded-full bg-seagreen-400/80" style="animation-delay: 0.25s"></span>
+            </div>
+
+            <!-- Timer & Controls -->
+            <div class="w-full space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-mono px-1">
+                <span id="player-timer-current" class="text-seagreen-300 font-semibold">0.0s</span>
+                <span id="player-status-label" class="text-gray-300 truncate max-w-[180px]">Ready to play</span>
+                <span id="player-timer-max" class="text-gray-400">1.5s</span>
+              </div>
+
+              <div class="flex items-center justify-center gap-2.5">
+                <button id="btn-play-pause" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-sm flex items-center justify-center gap-2 shadow-md transition cursor-pointer">
+                  <span id="play-btn-icon">▶</span>
+                  <span id="play-btn-text">Play Snippet</span>
+                </button>
+                <button id="btn-replay-clip" type="button" class="py-2.5 px-3.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-gray-200 text-xs font-semibold transition cursor-pointer" title="Restart snippet">
+                  ↻
+                </button>
+              </div>
+
+              <!-- Daylist Mode 4-Clip Medley Controls -->
+              <div id="daylist-clip-selector" class="hidden pt-2 space-y-2">
+                <button id="btn-play-daylist-medley" type="button" class="w-full py-2 px-3 rounded-xl bg-seagreen-500/20 hover:bg-seagreen-500/30 border border-seagreen-400/40 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
+                  ▶ Play 4×5s Medley Back-to-Back (20s)
+                </button>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-clip-idx="0" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer">Clip 1</button>
+                  <button type="button" data-clip-idx="1" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 2</button>
+                  <button type="button" data-clip-idx="2" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 3</button>
+                  <button type="button" data-clip-idx="3" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 4</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Active Mode Controls (7 cols) -->
+          <div class="lg:col-span-7 space-y-4">
+
+            <!-- MODE A: NAME THAT TUNE -->
+            <div id="panel-mode-ntt" class="lounge-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lounge-700 pb-3">
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Name That Tune</span>
+                  <h4 class="font-display font-bold text-lg text-white">Identify the Track</h4>
+                </div>
+                <div id="ntt-points-badge" class="font-mono text-sm font-bold px-3 py-1 rounded-lg bg-seagreen-500/20 text-seagreen-300 border border-seagreen-400/35">
+                  1000 pts available
+                </div>
+              </div>
+
+              <div id="ntt-tier-bars" class="grid grid-cols-5 gap-1.5"></div>
+
+              <form id="ntt-guess-form" class="space-y-3" autocomplete="off">
+                <div class="relative">
+                  <label for="ntt-guess-input" class="block text-xs font-mono text-gray-400 mb-1.5">
+                    Song Title (autocomplete &amp; fuzzy match enabled)
+                  </label>
+                  <input id="ntt-guess-input" type="text" placeholder="Start typing song title or artist..." class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+                  <div id="ntt-autocomplete-list" class="hidden absolute left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-xl bg-lounge-800 border border-lounge-600 shadow-2xl z-20 divide-y divide-lounge-700"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button type="submit" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-sm transition cursor-pointer">
+                    Submit Guess (Enter)
+                  </button>
+                  <button id="btn-ntt-skip-tier" type="button" class="py-2.5 px-4 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-seagreen-300 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                    Skip / More Time
+                  </button>
+                  <button id="btn-ntt-give-up" type="button" class="py-2.5 px-3 rounded-xl text-xs text-gray-400 hover:text-rose-400 transition cursor-pointer">
+                    Give Up
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- MODE B: MUSIC TIMELINE -->
+            <div id="panel-mode-hitster" class="hidden lounge-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lounge-700 pb-3">
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Chronology Challenge</span>
+                  <h4 class="font-display font-bold text-lg text-white">Place the Mystery Track in Time</h4>
+                </div>
+                <span id="hitster-progress-label" class="text-xs font-mono text-gray-300 bg-lounge-800 px-2.5 py-1 rounded-lg border border-lounge-700">
+                  1 / 10 Cards
+                </span>
+              </div>
+
+              <p class="text-xs text-gray-300">
+                Listen to the mystery track, then click a glowing <span class="text-seagreen-300 font-mono font-semibold">[ + Place Here ]</span> slot where its release year belongs. <em>Same-year ties count as valid!</em>
+              </p>
+
+              <div id="hitster-exact-year-box" class="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-lounge-950 border border-lounge-700">
+                <label for="hitster-exact-year-input" class="text-xs font-mono text-seagreen-300">
+                  Optional Exact Year (+500 bonus):
+                </label>
+                <input id="hitster-exact-year-input" type="number" min="1920" max="2026" placeholder="e.g. 1991" class="w-28 rounded-lg bg-lounge-800 border border-lounge-600 px-2.5 py-1 text-sm font-mono text-white focus:outline-none focus:border-seagreen-400" />
+              </div>
+
+              <div class="overflow-x-auto timeline-scroll pb-3 pt-1">
+                <div id="hitster-timeline-track" class="inline-flex items-stretch gap-2.5 min-w-full px-1"></div>
+              </div>
+            </div>
+
+            <!-- MODE C: GUESS THE DAYLIST -->
+            <div id="panel-mode-daylist" class="hidden lounge-card rounded-2xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lounge-700 pb-3">
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Vibe Deduction</span>
+                  <h4 class="font-display font-bold text-lg text-white">Name This Mystery Playlist / Daylist</h4>
+                </div>
+                <span class="text-xs font-mono text-seagreen-300 bg-seagreen-500/20 px-2.5 py-1 rounded-lg border border-seagreen-400/35">
+                  750 pts (+250 Free-Text Bonus)
+                </span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-lounge-950 border border-lounge-700 space-y-1.5">
+                <label for="daylist-freetext-input" class="block text-[11px] font-mono text-seagreen-300">
+                  Optional Free-Text Vibe Guess (+250 bonus pts if keywords match):
+                </label>
+                <input id="daylist-freetext-input" type="text" placeholder="e.g. 90s grunge, rainy coffeehouse, lecture prog..." class="w-full rounded-lg bg-lounge-800 border border-lounge-600 px-3 py-1.5 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+              </div>
+
+              <div id="daylist-options-grid" class="grid grid-cols-1 gap-2.5"></div>
+            </div>
+
+            <!-- ROUND REVEAL CARD -->
+            <div id="round-reveal-card" class="hidden lounge-card rounded-2xl p-5 space-y-4 border-2">
+              <div class="flex items-start gap-4">
+                <img id="reveal-album-art" src="" alt="Album cover" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover bg-lounge-800 border border-lounge-600 shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="reveal-status-badge" class="text-xs font-mono font-bold uppercase tracking-wider"></span>
+                    <span id="reveal-points-delta" class="font-mono font-bold text-base"></span>
+                  </div>
+                  <h4 id="reveal-track-title" class="font-display text-lg sm:text-xl font-bold text-white truncate mt-0.5"></h4>
+                  <p id="reveal-track-meta" class="text-xs sm:text-sm text-gray-300"></p>
+                </div>
+              </div>
+
+              <div id="reveal-lecture-note-box" class="p-3.5 rounded-xl bg-seagreen-500/15 border border-seagreen-400/35 text-xs sm:text-sm text-emerald-100">
+                <span class="font-mono font-bold text-seagreen-300 uppercase text-[11px] block mb-0.5">Liner / Lecture Note</span>
+                <span id="reveal-lecture-note-text"></span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-reveal-play-full" type="button" class="px-3.5 py-2 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-xs font-semibold text-gray-200 transition cursor-pointer">
+              ▶ Hear Full 30s Preview
+            </button>
+            <button id="btn-next-turn" type="button" class="px-5 py-2.5 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-sm shadow transition cursor-pointer">
+              Next Round →
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- GAME OVER SUMMARY PANEL -->
+    <div id="game-over-panel" class="hidden lounge-card rounded-2xl p-6 space-y-5 border-seagreen-400/40">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-lounge-700 pb-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-seagreen-300 font-bold">Session Complete</span>
+          <h3 id="gameover-headline" class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5"></h3>
+        </div>
+        <div id="gameover-final-badge" class="text-right font-mono"></div>
+      </div>
+
+      <div id="gameover-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <div class="bg-lounge-950 border border-lounge-700 rounded-xl p-4">
+            <div class="text-[11px] font-mono uppercase text-gray-400 mb-1.5">Shareable Result Card</div>
+            <pre id="gameover-share-text" class="font-mono text-xs text-gray-200 whitespace-pre-wrap leading-relaxed"></pre>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-copy-gameover" type="button" class="px-4 py-2.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              📋 Copy Result
+            </button>
+            <button id="btn-play-again" type="button" class="px-5 py-2.5 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-xs sm:text-sm transition cursor-pointer">
+              ↻ Play Again
+            </button>
+            <button id="btn-gameover-lobby" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm text-gray-400 hover:text-white transition cursor-pointer">
+              Change Mode / Playlist
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         VIEW 2: CUSTOM PLAYLISTS & SPOTIFY LOADER
+         ======================================================================= -->
+    <section id="view-playlists" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Column (7 cols): Spotify Account Library + URL Import + iTunes Search -->
+        <div class="lg:col-span-7 lounge-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lounge-700 pb-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Spotify &amp; Catalog</span>
+              <h2 class="font-display text-xl font-bold text-white">Load Spotify Playlists or Search Songs</h2>
+            </div>
+            <button id="btn-spotify-connect-card" type="button" class="px-3.5 py-1.5 rounded-xl bg-spotify-500 hover:bg-spotify-400 text-lounge-950 font-bold text-xs transition cursor-pointer">
+              Connect Spotify
+            </button>
+          </div>
+
+          <!-- Sub-tabs -->
+          <div class="flex flex-wrap gap-1.5 bg-lounge-950 p-1 rounded-xl border border-lounge-700">
+            <button type="button" data-lib-tab="spotify-mine" class="lib-tab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer">
+              1. My Spotify Playlists
+            </button>
+            <button type="button" data-lib-tab="spotify-url" class="lib-tab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 hover:text-white cursor-pointer">
+              2. Any Playlist URL
+            </button>
+            <button type="button" data-lib-tab="itunes-search" class="lib-tab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 hover:text-white cursor-pointer">
+              3. Song Search
+            </button>
+          </div>
+
+          <!-- TAB 1: Signed-In User's Personal Spotify Playlists -->
+          <div id="lib-panel-spotify-mine" class="space-y-3">
+            <div id="spotify-signed-out-banner" class="p-4 rounded-xl bg-lounge-950 border border-lounge-700 space-y-2.5 text-xs">
+              <p class="text-gray-300 leading-relaxed">
+                Sign in with Spotify to browse your personal playlists, Daylists, and saved albums—and load any of them privately into your browser.
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-panel-spotify-login" type="button" class="px-4 py-2 rounded-xl bg-spotify-500 hover:bg-spotify-400 text-lounge-950 font-bold text-xs transition cursor-pointer">
+                  Sign in with Spotify
+                </button>
+                <button id="btn-open-spotify-setup" type="button" class="curator-only hidden px-3 py-2 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-gray-300 text-xs transition cursor-pointer">
+                  Configure Client ID
+                </button>
+              </div>
+            </div>
+
+            <div id="spotify-signed-in-library" class="hidden space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span id="spotify-user-greeting" class="font-mono text-seagreen-300 font-semibold"></span>
+                <div class="flex items-center gap-2">
+                  <button id="btn-refresh-my-playlists" type="button" class="px-2.5 py-1 rounded-lg bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-gray-200 cursor-pointer">
+                    ↻ Refresh
+                  </button>
+                  <button id="btn-spotify-logout" type="button" class="text-gray-400 hover:text-rose-400 underline cursor-pointer">
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+              <div id="my-spotify-playlists-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Paste Any Spotify Playlist Link -->
+          <div id="lib-panel-spotify-url" class="hidden space-y-3">
+            <div class="p-4 rounded-xl bg-lounge-950 border border-lounge-700 space-y-3 text-xs">
+              <p class="text-gray-300">
+                Paste any Spotify playlist link (<code class="text-gray-200">https://open.spotify.com/playlist/...</code>). When signed in with Spotify, this pulls the full tracklist and exact release years directly from Spotify's API.
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="spotify-url-input" type="text" placeholder="https://open.spotify.com/playlist/..." class="flex-1 rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+                <button id="btn-load-spotify-url" type="button" class="px-4 py-2 rounded-xl bg-spotify-500 hover:bg-spotify-400 text-lounge-950 font-bold text-xs transition cursor-pointer shrink-0">
+                  Import Playlist ▶
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Song Search (iTunes Catalog) -->
+          <div id="lib-panel-itunes-search" class="hidden space-y-3">
+            <form id="itunes-search-form" class="flex gap-2">
+              <input id="itunes-search-input" type="text" placeholder="Search song, artist, or album..." class="flex-1 rounded-xl bg-lounge-950 border border-lounge-600 px-3.5 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-sm transition cursor-pointer shrink-0">
+                Search
+              </button>
+            </form>
+            <div id="itunes-search-results" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+              <p class="text-xs text-gray-400 italic py-4 text-center">Search above to add individual tracks with 30-second audio previews.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column (5 cols): Staged Playlist & Curator Preset Exporter -->
+        <div class="lg:col-span-5 lounge-card rounded-2xl p-5 space-y-4">
+          <div class="border-b border-lounge-700 pb-3 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Private Browser Crate</span>
+              <h3 class="font-display text-lg font-bold text-white">Staged Playlist</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="staged-count-badge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-lounge-800 text-seagreen-300 border border-lounge-700">
+                0 tracks
+              </span>
+              <button id="btn-clear-staged" type="button" class="text-[11px] font-mono text-gray-400 hover:text-rose-400 underline cursor-pointer">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <input id="staged-playlist-title" type="text" value="My Custom Playlist" placeholder="Playlist Title" class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-3 py-2 text-sm text-white focus:outline-none focus:border-seagreen-400" />
+            <input id="staged-playlist-vibe" type="text" value="curated listening picks" placeholder="Daylist Vibe / Theme Clue" class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-3 py-2 text-xs text-gray-300 focus:outline-none focus:border-seagreen-400" />
+          </div>
+
+          <ul id="staged-tracks-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            <li class="text-xs text-gray-400 italic py-3 text-center">Load a Spotify playlist or search tracks on the left to stage them here.</li>
+          </ul>
+
+          <div class="space-y-2 pt-2 border-t border-lounge-700">
+            <button id="btn-save-and-play-staged" type="button" class="w-full py-2.5 px-4 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-display font-bold text-xs sm:text-sm transition cursor-pointer">
+              Save &amp; Play Now ▶
+            </button>
+
+            <div class="curator-only hidden space-y-2 pt-1">
+              <button id="btn-copy-preset-json" type="button" class="w-full py-2 px-3 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
+                📋 Copy Preset JSON (Curator Mode)
+              </button>
+              <p class="text-[11px] text-gray-400 leading-relaxed">
+                Paste the copied JSON into <code class="text-gray-300">PRESET_PLAYLISTS</code> near the top of <code class="text-gray-300">needledrop.html</code> so every visitor sees it permanently.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================================
+       MODAL 1: SPOTIFY OAUTH PKCE SETUP MODAL (CURATOR ONLY)
+       ========================================================================= -->
+  <div id="modal-spotify-setup" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="lounge-card rounded-2xl max-w-xl w-full p-6 space-y-4 border-spotify-500/40">
+      <div class="flex items-center justify-between border-b border-lounge-700 pb-3">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">OAuth 2.0 PKCE (Zero Backend)</span>
+          <h2 class="font-display text-lg sm:text-xl font-bold text-white">Spotify Login Configuration</h2>
+        </div>
+        <button id="close-spotify-setup" type="button" class="text-gray-400 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <ol class="list-decimal list-inside space-y-1.5 text-xs text-gray-300 leading-relaxed">
+        <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer" class="text-seagreen-300 underline">Spotify Developer Dashboard</a> and create a free app.</li>
+        <li>Add this exact <strong>Redirect URI</strong> in your Spotify app settings:</li>
+      </ol>
+
+      <div class="flex items-center gap-2 bg-lounge-950 border border-lounge-700 rounded-xl px-3 py-2 text-xs font-mono">
+        <span id="spotify-redirect-uri-text" class="truncate text-seagreen-300 flex-1"></span>
+        <button id="btn-copy-redirect-uri" type="button" class="px-2.5 py-1 rounded-lg bg-lounge-800 hover:bg-lounge-700 text-white shrink-0 cursor-pointer">Copy</button>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <label for="spotify-client-id-input" class="block font-mono text-gray-400">Spotify Client ID (32 characters)</label>
+        <input id="spotify-client-id-input" type="text" placeholder="e.g. 4a9b2c8d1e7f..." class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-3.5 py-2.5 text-white font-mono focus:outline-none focus:border-seagreen-400" />
+        <p class="text-[11px] text-gray-400">
+          Tip: Once tested, paste this Client ID into <code class="text-gray-300">const SPOTIFY_CLIENT_ID = "..."</code> near the top of <code class="text-gray-300">needledrop.html</code> so visitors never have to enter it.
+        </p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-save-and-login-spotify" type="button" class="px-5 py-2.5 rounded-xl bg-spotify-500 hover:bg-spotify-400 text-lounge-950 font-bold text-xs sm:text-sm transition cursor-pointer">
+          Save &amp; Sign in with Spotify
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: PLAYER PROFILE & GAMEPLAY STATS MODAL
+       ========================================================================= -->
+  <div id="modal-stats" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="lounge-card rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border-seagreen-400/40">
+      <div class="px-5 py-4 border-b border-lounge-700 flex items-center justify-between bg-lounge-950">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Player Profile &amp; Telemetry</span>
+          <h2 id="stats-modal-heading" class="font-display text-lg sm:text-xl font-bold text-white">Guest — Gameplay Stats</h2>
+        </div>
+        <button id="close-stats-modal" type="button" class="text-gray-400 hover:text-white px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-xs sm:text-sm">
+        <div class="p-4 rounded-xl bg-lounge-950 border border-lounge-700 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="profile-select" class="block text-[11px] font-mono uppercase text-gray-400 mb-1">Active Profile</label>
+            <select id="profile-select" class="w-full rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2 text-xs sm:text-sm text-white cursor-pointer"></select>
+          </div>
+          <form id="create-profile-form" class="flex flex-col justify-end">
+            <label for="new-profile-input" class="block text-[11px] font-mono uppercase text-gray-400 mb-1">New Local Profile</label>
+            <div class="flex gap-1.5">
+              <input id="new-profile-input" type="text" placeholder="Display name..." class="flex-1 min-w-0 rounded-xl bg-lounge-800 border border-lounge-600 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-bold text-xs shrink-0 cursor-pointer">Add</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Games Played</div>
+            <div id="stat-games" class="font-mono text-xl font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Name That Tune Acc</div>
+            <div id="stat-ntt-acc" class="font-mono text-xl font-bold text-seagreen-300 mt-0.5">0%</div>
+          </div>
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Timeline Win Rate</div>
+            <div id="stat-hitster-rate" class="font-mono text-xl font-bold text-emerald-400 mt-0.5">0%</div>
+          </div>
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Best Streak</div>
+            <div id="stat-streak" class="font-mono text-xl font-bold text-white mt-0.5">0</div>
+          </div>
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Daylist Hits</div>
+            <div id="stat-daylist" class="font-mono text-xl font-bold text-seagreen-300 mt-0.5">0</div>
+          </div>
+          <div class="lounge-subcard rounded-xl p-3">
+            <div class="text-[11px] font-mono text-gray-400">Strongest Era</div>
+            <div id="stat-era" class="font-mono text-xl font-bold text-white mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs font-mono text-gray-400 px-1">
+          <span>Lifetime Score: <strong id="stat-total-pts" class="text-seagreen-300">0 pts</strong></span>
+          <button id="btn-reset-stats" type="button" class="text-rose-400 hover:underline cursor-pointer">Reset Profile Stats</button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-mono uppercase tracking-wider text-gray-400">Recent Matches</div>
+          <div id="match-history-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <p class="text-xs text-gray-400 italic">No matches recorded yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION JAVASCRIPT ENGINE
+       ========================================================================= -->
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, STORAGE KEYS & RUNTIME STATE
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      CUSTOM_PLAYLISTS: "needledrop_custom_playlists_v3",
+      PROFILES: "needledrop_profiles_v3",
+      ACTIVE_PROFILE: "needledrop_active_profile_v3",
+      SPOTIFY_CLIENT_ID: "needledrop_spotify_client_id_v3",
+      SPOTIFY_TOKEN: "needledrop_spotify_token_v3",
+      SPOTIFY_VERIFIER: "needledrop_spotify_verifier_v3",
+      SESSION_AUDIO_CACHE: "needledrop_itunes_cache_v3"
+    };
+
+    const NTT_TIERS = [
+      { label: "1.5s", seconds: 1.5, points: 1000 },
+      { label: "3.0s", seconds: 3.0, points: 800 },
+      { label: "6.0s", seconds: 6.0, points: 600 },
+      { label: "12s", seconds: 12.0, points: 400 },
+      { label: "20s", seconds: 20.0, points: 200 }
+    ];
+
+    let allPlaylists = [];
+    let stagedTracks = [];
+    let spotifyUser = null;
+    let rosterDraftNames = ["", ""];
+    let curatorToolsEnabled = new URLSearchParams(window.location.search).get("curator") === "1";
+
+    const config = {
+      mode: "ntt",                    // "ntt" | "hitster" | "daylist"
+      playersCount: 1,                // 1..8
+      playerNames: ["Guest", "Player 2"],
+      playlistId: "lecture-art-rock-prog",
+      roundsToPlay: 5,
+      hitsterGoal: 10,
+      hitsterExactBonus: true
+    };
+
+    const game = {
+      active: false,
+      turnIndex: 0,
+      roundNumber: 1,
+      deck: [],
+      deckCursor: 0,
+      currentTrack: null,
+      roundStartTime: 0,
+      roundResolved: false,
+      nttTierIndex: 0,
+      players: [],
+      daylistSelectedClipIdx: 0,
+      daylistMysteryCrate: null,
+      sessionLog: []
+    };
+
+    /* =========================================================================
+       2. SPOTIFY OAUTH 2.0 PKCE FLOW & WEB API CLIENT
+       ========================================================================= */
+    function getConfiguredSpotifyClientId() {
+      const stored = (localStorage.getItem(STORAGE_KEYS.SPOTIFY_CLIENT_ID) || "").trim();
+      return (SPOTIFY_CLIENT_ID || stored || "").trim();
+    }
+
+    function getSpotifyRedirectUri() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function getSpotifyTokenObj() {
+      try {
+        const tok = JSON.parse(localStorage.getItem(STORAGE_KEYS.SPOTIFY_TOKEN) || "null");
+        if (tok && tok.access_token && tok.expires_at > Date.now() + 30000) {
+          return tok;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function generateRandomString(length) {
+      const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const values = crypto.getRandomValues(new Uint8Array(length));
+      return Array.from(values, (x) => possible[x % possible.length]).join("");
+    }
+
+    async function sha256(plain) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(plain);
+      return window.crypto.subtle.digest("SHA-256", data);
+    }
+
+    function base64UrlEncode(buffer) {
+      return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+        .replace(/=/g, "")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_");
+    }
+
+    async function initiateSpotifyLogin() {
+      const clientId = getConfiguredSpotifyClientId();
+      if (!clientId) {
+        if (isCuratorMode()) {
+          document.getElementById("spotify-redirect-uri-text").textContent = getSpotifyRedirectUri();
+          document.getElementById("modal-spotify-setup").classList.remove("hidden");
+        } else {
+          showToast("Spotify sign-in is not configured by the site owner yet—you can still play all presets or search songs under Custom Playlists!", "info");
+        }
+        return;
+      }
+
+      const verifier = generateRandomString(64);
+      const hashed = await sha256(verifier);
+      const challenge = base64UrlEncode(hashed);
+
+      localStorage.setItem(STORAGE_KEYS.SPOTIFY_VERIFIER, verifier);
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        response_type: "code",
+        redirect_uri: getSpotifyRedirectUri(),
+        code_challenge_method: "S256",
+        code_challenge: challenge,
+        scope: "playlist-read-private playlist-read-collaborative user-library-read"
+      });
+
+      window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`;
+    }
+
+    async function handleSpotifyOAuthCallbackIfPresent() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const error = params.get("error");
+
+      if (error) {
+        showToast(`Spotify sign-in cancelled: ${error}`, "error");
+        window.history.replaceState({}, document.title, getSpotifyRedirectUri());
+        return;
+      }
+
+      if (!code) return;
+
+      const clientId = getConfiguredSpotifyClientId();
+      const verifier = localStorage.getItem(STORAGE_KEYS.SPOTIFY_VERIFIER);
+      if (!clientId || !verifier) return;
+
+      try {
+        const res = await fetch("https://accounts.spotify.com/api/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: "authorization_code",
+            code,
+            redirect_uri: getSpotifyRedirectUri(),
+            code_verifier: verifier
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.access_token) {
+          throw new Error(data.error_description || "Token exchange failed");
+        }
+
+        localStorage.setItem(STORAGE_KEYS.SPOTIFY_TOKEN, JSON.stringify({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || null,
+          expires_at: Date.now() + (data.expires_in || 3600) * 1000
+        }));
+        localStorage.removeItem(STORAGE_KEYS.SPOTIFY_VERIFIER);
+        window.history.replaceState({}, document.title, getSpotifyRedirectUri());
+        showToast("Signed in with Spotify! Loading your playlists...", "success");
+      } catch (err) {
+        showToast(`Spotify login error: ${err.message}`, "error");
+        window.history.replaceState({}, document.title, getSpotifyRedirectUri());
+      }
+    }
+
+    async function spotifyApiGet(pathOrUrl) {
+      const tok = getSpotifyTokenObj();
+      if (!tok) throw new Error("Not signed in with Spotify");
+      const url = pathOrUrl.startsWith("http") ? pathOrUrl : `https://api.spotify.com/v1${pathOrUrl}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${tok.access_token}` }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(STORAGE_KEYS.SPOTIFY_TOKEN);
+        updateSpotifyAuthUI();
+        throw new Error("Spotify session expired—please sign in again.");
+      }
+      if (!res.ok) {
+        throw new Error(`Spotify API error (${res.status})`);
+      }
+      return res.json();
+    }
+
+    async function loadSignedInSpotifyLibrary() {
+      const tok = getSpotifyTokenObj();
+      if (!tok) return;
+
+      try {
+        const me = await spotifyApiGet("/me");
+        spotifyUser = me;
+
+        // Auto-create/select a local stat profile matching their Spotify display name if currently Guest
+        if (me.display_name && getActiveProfileName() === "Guest") {
+          ensureProfileExists(me.display_name);
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE, me.display_name);
+          renderStatsModal();
+        }
+
+        updateSpotifyAuthUI();
+
+        const playlistsData = await spotifyApiGet("/me/playlists?limit=30");
+        renderMySpotifyPlaylistsGrid(playlistsData.items || []);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function extractSpotifyPlaylistId(raw) {
+      const s = (raw || "").trim();
+      const uri = s.match(/spotify:playlist:([a-zA-Z0-9]+)/i);
+      if (uri) return uri[1];
+      const url = s.match(/open\.spotify\.com\/(?:embed\/)?playlist\/([a-zA-Z0-9]+)/i);
+      if (url) return url[1];
+      if (/^[a-zA-Z0-9]{16,32}$/.test(s)) return s;
+      return null;
+    }
+
+    async function importSpotifyPlaylistById(playlistId, autoPlayAfter = false) {
+      const tok = getSpotifyTokenObj();
+      if (!tok) {
+        showToast("Click 'Sign in with Spotify' first to load Spotify playlists!", "info");
+        return;
+      }
+
+      showToast("Fetching tracks from Spotify...", "info");
+      try {
+        const pl = await spotifyApiGet(`/playlists/${playlistId}?fields=id,name,description,owner(display_name),tracks.items(track(name,artists(name),album(name,release_date,images)))`);
+        const items = pl.tracks?.items || [];
+        const tracks = [];
+
+        items.forEach((entry) => {
+          const t = entry.track;
+          if (!t || !t.name || !Array.isArray(t.artists) || t.artists.length === 0) return;
+          const releaseDate = t.album?.release_date || "";
+          const yearMatch = releaseDate.match(/\b(19\d{2}|20\d{2})\b/);
+          const year = yearMatch ? parseInt(yearMatch[1], 10) : 2000;
+          const artwork = t.album?.images?.[0]?.url || null;
+
+          tracks.push({
+            title: t.name,
+            artist: t.artists[0].name,
+            year,
+            artworkUrl: artwork,
+            note: t.album?.name ? `From "${t.album.name}"` : ""
+          });
+        });
+
+        if (tracks.length < 2) {
+          showToast("That playlist has fewer than 2 playable tracks.", "error");
+          return;
+        }
+
+        const playlistObj = {
+          id: `spotify-${pl.id}`,
+          title: pl.name || "Spotify Playlist",
+          curator: pl.owner?.display_name || "Spotify",
+          daylistVibe: (pl.name || "curated spotify mix").toLowerCase(),
+          distractorVibes: [
+            "Sunday morning acoustic coffeehouse",
+            "90s stadium rock power ballads",
+            "late-night Tokyo jazz fusion"
+          ],
+          tracks
+        };
+
+        saveCustomPlaylist(playlistObj);
+        stagedTracks = [...tracks];
+        document.getElementById("staged-playlist-title").value = playlistObj.title;
+        document.getElementById("staged-playlist-vibe").value = playlistObj.daylistVibe;
+        renderStagedTracks();
+
+        config.playlistId = playlistObj.id;
+        renderPlaylistDropdown();
+
+        if (autoPlayAfter) {
+          switchView("play");
+          startNewGame();
+        } else {
+          showToast(`Loaded "${playlistObj.title}" (${tracks.length} tracks)!`, "success");
+        }
+      } catch (err) {
+        showToast(`Could not load playlist: ${err.message}`, "error");
+      }
+    }
+
+    function renderMySpotifyPlaylistsGrid(items) {
+      const grid = document.getElementById("my-spotify-playlists-grid");
+      if (!items.length) {
+        grid.innerHTML = `<p class="text-xs text-gray-400 col-span-2 py-4 text-center">No playlists found on your Spotify account.</p>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      items.forEach((pl) => {
+        const imgUrl = pl.images?.[0]?.url || "";
+        const trackCount = pl.tracks?.total || 0;
+        const card = document.createElement("div");
+        card.className = "lounge-subcard rounded-xl p-3 flex items-center justify-between gap-2.5 text-xs";
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${imgUrl
+              ? `<img src="${imgUrl}" alt="" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-lounge-950" />`
+              : `<div class="w-11 h-11 rounded-lg bg-lounge-950 flex items-center justify-center text-spotify-400 font-bold shrink-0">♫</div>`
+            }
+            <div class="min-w-0">
+              <div class="font-semibold text-white truncate">${pl.name}</div>
+              <div class="text-[11px] font-mono text-gray-400">${trackCount} tracks</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <button type="button" class="play-pl-btn px-2.5 py-1 rounded-lg bg-seagreen-400 hover:bg-seagreen-300 text-lounge-950 font-bold transition cursor-pointer">
+              Play ▶
+            </button>
+            <button type="button" class="stage-pl-btn px-2.5 py-1 rounded-lg bg-lounge-950 hover:bg-lounge-700 border border-lounge-600 text-gray-200 transition cursor-pointer">
+              Stage
+            </button>
+          </div>
+        `;
+        card.querySelector(".play-pl-btn").addEventListener("click", () => importSpotifyPlaylistById(pl.id, true));
+        card.querySelector(".stage-pl-btn").addEventListener("click", () => importSpotifyPlaylistById(pl.id, false));
+        grid.appendChild(card);
+      });
+    }
+
+    function isCuratorMode() {
+      return curatorToolsEnabled;
+    }
+
+    function applyCuratorVisibility() {
+      const show = isCuratorMode();
+      document.querySelectorAll(".curator-only").forEach((el) => {
+        el.classList.toggle("hidden", !show);
+      });
+    }
+
+    function updateSpotifyAuthUI() {
+      const tok = getSpotifyTokenObj();
+      const signedIn = Boolean(tok);
+      const headerLabel = document.getElementById("header-spotify-label");
+      const cardBtn = document.getElementById("btn-spotify-connect-card");
+      const outBanner = document.getElementById("spotify-signed-out-banner");
+      const inLib = document.getElementById("spotify-signed-in-library");
+
+      if (signedIn) {
+        const displayName = spotifyUser?.display_name || "Spotify Connected";
+        headerLabel.textContent = displayName;
+        cardBtn.textContent = "Connected ✓";
+        document.getElementById("spotify-user-greeting").textContent = `Signed in as ${displayName}`;
+        outBanner.classList.add("hidden");
+        inLib.classList.remove("hidden");
+      } else {
+        headerLabel.textContent = "Sign in with Spotify";
+        cardBtn.textContent = "Connect Spotify";
+        outBanner.classList.remove("hidden");
+        inLib.classList.add("hidden");
+      }
+    }
+
+    /* =========================================================================
+       3. HYBRID AUDIO ENGINE (ITUNES 30S PREVIEWS + WEB AUDIO SYNTH FALLBACK)
+       ========================================================================= */
+    const metadataCache = new Map();
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEYS.SESSION_AUDIO_CACHE);
+      if (raw) Object.entries(JSON.parse(raw)).forEach(([k, v]) => metadataCache.set(k, v));
+    } catch (_) {}
+
+    function persistSessionCache() {
+      try {
+        const obj = {};
+        metadataCache.forEach((v, k) => { obj[k] = v; });
+        sessionStorage.setItem(STORAGE_KEYS.SESSION_AUDIO_CACHE, JSON.stringify(obj));
+      } catch (_) {}
+    }
+
+    function cleanTrackQuery(title, artist) {
+      const cleanTitle = (title || "")
+        .replace(/\(.*?(remaster|version|edit|live|mono|stereo|deluxe|anniversary|pts\..*?).*?\)/gi, "")
+        .replace(/-\s*(remastered|live|single version|radio edit|deluxe).*$/gi, "")
+        .trim();
+      return `${cleanTitle} ${artist || ""}`.trim();
+    }
+
+    async function resolveTrackPreview(track) {
+      const key = `${track.title}::${track.artist}`.toLowerCase();
+      if (track.previewUrl) return track;
+      if (metadataCache.has(key)) return Object.assign(track, metadataCache.get(key));
+
+      const q = encodeURIComponent(cleanTrackQuery(track.title, track.artist));
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=5`);
+        if (!res.ok) throw new Error("iTunes fetch failed");
+        const data = await res.json();
+        if (Array.isArray(data.results) && data.results.length > 0) {
+          const targetArtist = (track.artist || "").toLowerCase();
+          const best = data.results.find((r) => (r.artistName || "").toLowerCase().includes(targetArtist)) || data.results[0];
+          const enriched = {
+            previewUrl: best.previewUrl || null,
+            artworkUrl: track.artworkUrl || (best.artworkUrl100 ? best.artworkUrl100.replace("100x100bb", "300x300bb") : null)
+          };
+          metadataCache.set(key, enriched);
+          persistSessionCache();
+          Object.assign(track, enriched);
+          return track;
+        }
+      } catch (_) {}
+
+      const fallback = { previewUrl: null, artworkUrl: track.artworkUrl || null };
+      metadataCache.set(key, fallback);
+      persistSessionCache();
+      Object.assign(track, fallback);
+      return track;
+    }
+
+    class HybridAudioController {
+      constructor() {
+        this.audio = new Audio();
+        this.audio.crossOrigin = "anonymous";
+        this.isPlaying = false;
+        this.rafId = null;
+        this.stopTimeout = null;
+        this.medleyAbort = false;
+        this.synthCtx = null;
+        this.synthNodes = [];
+        this.startedAt = 0;
+      }
+
+      stop() {
+        this.isPlaying = false;
+        this.medleyAbort = true;
+        cancelAnimationFrame(this.rafId);
+        clearTimeout(this.stopTimeout);
+        this.rafId = null;
+        this.stopTimeout = null;
+
+        try {
+          this.audio.pause();
+          this.audio.currentTime = 0;
+        } catch (_) {}
+
+        this.synthNodes.forEach((n) => {
+          try {
+            if (typeof n.stop === "function") n.stop();
+            if (typeof n.disconnect === "function") n.disconnect();
+          } catch (_) {}
+        });
+        this.synthNodes = [];
+        this.updateVisualState(false, 0, 0);
+      }
+
+      async playSnippet(track, maxSeconds, forceFull = false, onFinished = null) {
+        this.stop();
+        this.medleyAbort = false;
+        const cap = forceFull ? 30 : maxSeconds;
+
+        document.getElementById("player-status-label").textContent = "Loading audio...";
+        document.getElementById("player-timer-max").textContent = `${cap.toFixed(1)}s`;
+
+        const resolved = await resolveTrackPreview(track);
+        if (this.medleyAbort) return;
+
+        if (resolved.previewUrl) {
+          document.getElementById("audio-source-badge").textContent = "iTunes 30s Preview";
+          this.audio.src = resolved.previewUrl;
+          this.audio.currentTime = 0;
+
+          try {
+            await this.audio.play();
+            this.isPlaying = true;
+            this.startedAt = performance.now();
+            document.getElementById("player-status-label").textContent = forceFull ? "Playing full preview" : `Playing ${cap.toFixed(1)}s snippet`;
+            this.updateVisualState(true, 0, 0);
+            this.startProgressLoop(cap);
+
+            this.stopTimeout = setTimeout(() => {
+              const aborted = this.medleyAbort;
+              this.stop();
+              document.getElementById("player-status-label").textContent = "Snippet finished";
+              if (!aborted && typeof onFinished === "function") onFinished();
+            }, cap * 1000);
+
+            this.audio.onended = () => {
+              const aborted = this.medleyAbort;
+              this.stop();
+              document.getElementById("player-status-label").textContent = "Preview ended";
+              if (!aborted && typeof onFinished === "function") onFinished();
+            };
+            return;
+          } catch (_) {}
+        }
+
+        this.playSynthFallback(track, cap, onFinished);
+      }
+
+      async playDaylistMedley(tracks) {
+        this.stop();
+        this.medleyAbort = false;
+        const sample = tracks.slice(0, 4);
+        for (let i = 0; i < sample.length; i++) {
+          if (this.medleyAbort) break;
+          highlightDaylistClipBtn(i);
+          await new Promise((resolve) => {
+            this.playSnippet(sample[i], 5.0, false, () => resolve());
+          });
+        }
+      }
+
+      playSynthFallback(track, cap, onFinished = null) {
+        document.getElementById("audio-source-badge").textContent = "Synth Fallback";
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.synthCtx) this.synthCtx = new AudioCtx();
+        if (this.synthCtx.state === "suspended") this.synthCtx.resume().catch(() => {});
+
+        const seed = (track.title || "NeedleDrop").split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+        const scales = [
+          [261.63, 329.63, 392.00, 493.88, 523.25],
+          [293.66, 349.23, 440.00, 523.25, 587.33],
+          [220.00, 261.63, 329.63, 392.00, 440.00]
+        ];
+        const scale = scales[seed % scales.length];
+        const now = this.synthCtx.currentTime + 0.02;
+        const step = 0.28;
+        const count = Math.ceil(cap / step);
+
+        for (let i = 0; i < count; i++) {
+          const osc = this.synthCtx.createOscillator();
+          const gain = this.synthCtx.createGain();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          const freq = scale[(seed + i * 2) % scale.length];
+          const t0 = now + i * step;
+          const dur = Math.min(step * 0.9, Math.max(0.05, cap - i * step));
+          if (dur <= 0) break;
+
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+          osc.connect(gain);
+          gain.connect(this.synthCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.01);
+          this.synthNodes.push(osc, gain);
+        }
+
+        this.isPlaying = true;
+        this.startedAt = performance.now();
+        document.getElementById("player-status-label").textContent = `Synth clip (${cap.toFixed(1)}s)`;
+        this.updateVisualState(true, 0, 0);
+        this.startProgressLoop(cap);
+
+        this.stopTimeout = setTimeout(() => {
+          const aborted = this.medleyAbort;
+          this.stop();
+          document.getElementById("player-status-label").textContent = "Snippet finished";
+          if (!aborted && typeof onFinished === "function") onFinished();
+        }, cap * 1000);
+      }
+
+      startProgressLoop(cap) {
+        const tick = () => {
+          if (!this.isPlaying) return;
+          const elapsed = Math.min((performance.now() - this.startedAt) / 1000, cap);
+          this.updateVisualState(true, cap > 0 ? elapsed / cap : 0, elapsed);
+          this.rafId = requestAnimationFrame(tick);
+        };
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      updateVisualState(playing, ratio, elapsedSec) {
+        const disc = document.getElementById("vinyl-record");
+        const eq = document.getElementById("audio-eq-bars");
+        const ring = document.getElementById("vinyl-progress-ring");
+        const icon = document.getElementById("play-btn-icon");
+        const txt = document.getElementById("play-btn-text");
+        const cur = document.getElementById("player-timer-current");
+
+        ring.style.strokeDashoffset = String(351.86 * (1 - Math.min(1, Math.max(0, ratio))));
+        cur.textContent = `${elapsedSec.toFixed(1)}s`;
+
+        if (playing) {
+          disc.classList.remove("spinning-paused");
+          disc.classList.add("spinning");
+          eq.classList.remove("eq-paused");
+          icon.textContent = "❚❚";
+          txt.textContent = "Pause";
+        } else {
+          disc.classList.remove("spinning");
+          disc.classList.add("spinning-paused");
+          eq.classList.add("eq-paused");
+          icon.textContent = "▶";
+          txt.textContent = "Play Snippet";
+        }
+      }
+    }
+
+    const audioController = new HybridAudioController();
+
+    /* =========================================================================
+       4. UTILITIES: FUZZY MATCHING, TOASTS & CLIPBOARD
+       ========================================================================= */
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/\(.*?\)/g, " ")
+        .replace(/['’"`]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\b(the|a|an)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function checkTrackGuess(guess, targetTrack) {
+      const g = normalizeText(guess);
+      const t = normalizeText(targetTrack.title);
+      if (!g || !t) return false;
+      if (g === t) return true;
+      if (t.length >= 6 && levenshtein(g, t) <= (t.length >= 12 ? 2 : 1)) return true;
+      const core = normalizeText(targetTrack.title.split(/[:(—-]/)[0]);
+      if (core.length >= 4 && g === core) return true;
+      return false;
+    }
+
+    function checkVibeBonusMatch(freeText, mysteryCrate) {
+      const words = normalizeText(freeText).split(" ").filter((w) => w.length >= 3);
+      if (!words.length) return false;
+      const corpus = normalizeText(`${mysteryCrate.daylistVibe || ""} ${mysteryCrate.title || ""}`);
+      return words.some((w) => corpus.includes(w));
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function showToast(msg, tone = "info") {
+      const bar = document.getElementById("toast-bar");
+      document.getElementById("toast-msg").textContent = msg;
+      bar.className = "fixed bottom-4 right-4 z-50 max-w-md px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3";
+      if (tone === "success") bar.classList.add("bg-emerald-950/95", "border-emerald-500/50", "text-emerald-200");
+      else if (tone === "error") bar.classList.add("bg-rose-950/95", "border-rose-500/50", "text-rose-200");
+      else bar.classList.add("bg-lounge-800", "border-seagreen-400/45", "text-emerald-100");
+      bar.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => bar.classList.add("hidden"), 4500);
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "success");
+      } catch (_) {
+        showToast("Copy failed—please copy manually.", "error");
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    /* =========================================================================
+       5. PLAYLIST STORAGE & PLAYER PROFILES / STATS
+       ========================================================================= */
+    function loadAllPlaylists() {
+      let custom = [];
+      try {
+        custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
+      } catch (_) {}
+      allPlaylists = [...PRESET_PLAYLISTS, ...(Array.isArray(custom) ? custom : [])];
+    }
+
+    function saveCustomPlaylist(newPl) {
+      let custom = [];
+      try {
+        custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
+      } catch (_) {}
+      custom = custom.filter((c) => c.id !== newPl.id);
+      custom.unshift(newPl);
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_PLAYLISTS, JSON.stringify(custom));
+      loadAllPlaylists();
+      renderPlaylistDropdown();
+    }
+
+    function createEmptyProfileStats() {
+      return {
+        gamesPlayed: 0,
+        totalPoints: 0,
+        nttAttempts: 0,
+        nttWins: 0,
+        hitsterGames: 0,
+        hitsterWins: 0,
+        daylistHits: 0,
+        bestStreak: 0,
+        decadeCounts: {},
+        history: []
+      };
+    }
+
+    function getProfilesMap() {
+      const defaults = { "Guest": createEmptyProfileStats() };
+      try {
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILES) || "null");
+        if (stored && typeof stored === "object" && Object.keys(stored).length > 0) {
+          if (!stored["Guest"]) stored["Guest"] = createEmptyProfileStats();
+          return stored;
+        }
+      } catch (_) {}
+      localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(defaults));
+      return defaults;
+    }
+
+    function ensureProfileExists(name) {
+      const profiles = getProfilesMap();
+      if (!profiles[name]) {
+        profiles[name] = createEmptyProfileStats();
+        localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+      }
+    }
+
+    function getActiveProfileName() {
+      const profiles = getProfilesMap();
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE);
+      return (saved && profiles[saved]) ? saved : "Guest";
+    }
+
+    function recordMatchStats(profileName, summaryObj) {
+      const profiles = getProfilesMap();
+      if (!profiles[profileName]) profiles[profileName] = createEmptyProfileStats();
+      const p = profiles[profileName];
+
+      p.gamesPlayed += 1;
+      p.totalPoints += summaryObj.points || 0;
+      p.nttAttempts = (p.nttAttempts || 0) + (summaryObj.nttAttempts || 0);
+      p.nttWins = (p.nttWins || 0) + (summaryObj.nttWins || 0);
+      p.daylistHits = (p.daylistHits || 0) + (summaryObj.daylistHits || 0);
+      if (summaryObj.bestStreak > p.bestStreak) p.bestStreak = summaryObj.bestStreak;
+      if (summaryObj.mode === "hitster") {
+        p.hitsterGames += 1;
+        if (summaryObj.won) p.hitsterWins += 1;
+      }
+      if (Array.isArray(summaryObj.solvedYears)) {
+        summaryObj.solvedYears.forEach((yr) => {
+          const dec = `${Math.floor(yr / 10) * 10}s`;
+          p.decadeCounts[dec] = (p.decadeCounts[dec] || 0) + 1;
+        });
+      }
+      p.history.unshift({
+        date: new Date().toLocaleDateString(),
+        mode: summaryObj.modeLabel,
+        playlist: summaryObj.playlistTitle,
+        points: summaryObj.points,
+        result: summaryObj.resultLabel
+      });
+      p.history = p.history.slice(0, 20);
+
+      localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+      renderStatsModal();
+    }
+
+    /* =========================================================================
+       6. GAMEPLAY ENGINE
+       ========================================================================= */
+    function getSelectedPlaylist() {
+      return allPlaylists.find((p) => p.id === config.playlistId) || allPlaylists[0];
+    }
+
+    function startNewGame() {
+      audioController.stop();
+      const pl = getSelectedPlaylist();
+      if (!pl || !pl.tracks || pl.tracks.length < 2) {
+        showToast("Selected playlist needs at least 2 tracks.", "error");
+        return;
+      }
+
+      const activeProf = getActiveProfileName();
+      if (config.playersCount === 1) {
+        config.playerNames = [activeProf];
+      } else {
+        config.playerNames = rosterDraftNames.map((raw, idx) => (raw || "").trim() || `Player ${idx + 1}`);
+        config.playersCount = config.playerNames.length;
+      }
+
+      game.active = true;
+      game.turnIndex = 0;
+      game.roundNumber = 1;
+      game.deck = shuffleArray(pl.tracks);
+      game.deckCursor = 0;
+      game.roundResolved = false;
+      game.sessionLog = [];
+
+      game.players = config.playerNames.map((name) => ({
+        name,
+        score: 0,
+        streak: 0,
+        timeline: [],
+        guessTimes: [],
+        solvedYears: [],
+        nttAttempts: 0,
+        nttWins: 0,
+        daylistHits: 0
+      }));
+
+      if (config.mode === "hitster") {
+        for (let i = 0; i < config.playersCount; i++) {
+          const anchor = game.deck[game.deckCursor++];
+          if (anchor) game.players[i].timeline = [{ ...anchor }];
+        }
+      }
+
+      document.getElementById("lobby-panel").classList.add("hidden");
+      document.getElementById("game-over-panel").classList.add("hidden");
+      document.getElementById("active-game-stage").classList.remove("hidden");
+
+      prepareCurrentTurn(false);
+    }
+
+    function prepareCurrentTurn(showCurtain) {
+      audioController.stop();
+      game.roundResolved = false;
+      game.nttTierIndex = 0;
+      game.roundStartTime = performance.now();
+
+      if (game.deckCursor >= game.deck.length) {
+        game.deck = shuffleArray(getSelectedPlaylist().tracks);
+        game.deckCursor = 0;
+      }
+
+      game.currentTrack = game.deck[game.deckCursor++];
+      const art = document.getElementById("vinyl-center-art");
+      art.classList.add("hidden");
+      art.src = "";
+      document.getElementById("vinyl-center-mystery").classList.remove("hidden");
+
+      const modeLabels = { ntt: "Name That Tune", hitster: "Music Timeline", daylist: "Guess the Daylist" };
+      document.getElementById("active-mode-badge").textContent = modeLabels[config.mode];
+      document.getElementById("active-playlist-heading").textContent = getSelectedPlaylist().title;
+
+      if (config.mode === "hitster") {
+        const cur = game.players[game.turnIndex];
+        document.getElementById("active-round-counter").textContent = `${cur.name} · ${cur.timeline.length}/${config.hitsterGoal} Cards`;
+      } else {
+        document.getElementById("active-round-counter").textContent = `Round ${game.roundNumber} of ${config.roundsToPlay}`;
+      }
+
+      renderScoreboard();
+
+      const curtain = document.getElementById("pass-curtain-panel");
+      const workspace = document.getElementById("gameplay-workspace");
+      if (config.playersCount > 1 && showCurtain) {
+        document.getElementById("pass-curtain-heading").textContent = `${game.players[game.turnIndex].name}'s Turn`;
+        curtain.classList.remove("hidden");
+        workspace.classList.add("hidden");
+      } else {
+        curtain.classList.add("hidden");
+        workspace.classList.remove("hidden");
+      }
+
+      document.getElementById("panel-mode-ntt").classList.toggle("hidden", config.mode !== "ntt");
+      document.getElementById("panel-mode-hitster").classList.toggle("hidden", config.mode !== "hitster");
+      document.getElementById("panel-mode-daylist").classList.toggle("hidden", config.mode !== "daylist");
+      document.getElementById("daylist-clip-selector").classList.toggle("hidden", config.mode !== "daylist");
+      document.getElementById("round-reveal-card").classList.add("hidden");
+
+      if (config.mode === "ntt") {
+        document.getElementById("ntt-guess-input").value = "";
+        document.getElementById("ntt-autocomplete-list").classList.add("hidden");
+        renderNttTiers();
+      } else if (config.mode === "hitster") {
+        setupHitsterRoundUI();
+      } else if (config.mode === "daylist") {
+        setupDaylistRoundUI();
+      }
+    }
+
+    function renderScoreboard() {
+      const container = document.getElementById("scoreboard-container");
+      container.innerHTML = "";
+      container.className = "flex flex-wrap items-center gap-2";
+      for (let i = 0; i < config.playersCount; i++) {
+        const p = game.players[i];
+        const isCur = i === game.turnIndex;
+        const badge = document.createElement("div");
+        badge.className = `px-3 py-1.5 rounded-xl border text-right transition ${
+          isCur ? "bg-seagreen-500/20 border-seagreen-400/50 text-white" : "bg-lounge-950 border-lounge-700 text-gray-400"
+        }`;
+        const sub = config.mode === "hitster"
+          ? `${p.timeline.length}/${config.hitsterGoal} · ${p.score} pts`
+          : `${p.score} pts · 🔥 ${p.streak}`;
+        badge.innerHTML = `<div class="text-xs font-semibold truncate max-w-[115px]">${p.name}</div><div class="text-[11px] font-mono ${isCur ? "text-seagreen-300" : "text-gray-500"}">${sub}</div>`;
+        container.appendChild(badge);
+      }
+    }
+
+    // --- Name That Tune ---
+    function renderNttTiers() {
+      const tier = NTT_TIERS[game.nttTierIndex];
+      document.getElementById("ntt-points-badge").textContent = `${tier.points} pts available`;
+      document.getElementById("player-timer-max").textContent = `${tier.seconds.toFixed(1)}s`;
+
+      const bars = document.getElementById("ntt-tier-bars");
+      bars.innerHTML = "";
+      NTT_TIERS.forEach((t, idx) => {
+        const el = document.createElement("div");
+        el.className = "rounded-lg py-1.5 text-center font-mono text-xs border transition";
+        if (idx < game.nttTierIndex) el.classList.add("bg-rose-500/15", "border-rose-500/30", "text-rose-300");
+        else if (idx === game.nttTierIndex) el.classList.add("bg-seagreen-500/20", "border-seagreen-400", "text-seagreen-300", "font-bold");
+        else el.classList.add("bg-lounge-950", "border-lounge-700", "text-gray-500");
+        el.textContent = t.label;
+        bars.appendChild(el);
+      });
+
+      const skipBtn = document.getElementById("btn-ntt-skip-tier");
+      skipBtn.disabled = game.nttTierIndex >= NTT_TIERS.length - 1;
+      skipBtn.classList.toggle("opacity-40", skipBtn.disabled);
+    }
+
+    function updateNttAutocomplete(query) {
+      const list = document.getElementById("ntt-autocomplete-list");
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        list.classList.add("hidden");
+        return;
+      }
+
+      const pool = [];
+      const seen = new Set();
+      allPlaylists.forEach((pl) => {
+        pl.tracks.forEach((t) => {
+          const k = `${t.title}::${t.artist}`.toLowerCase();
+          if (!seen.has(k)) { seen.add(k); pool.push(t); }
+        });
+      });
+
+      const matches = pool.filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)).slice(0, 6);
+      if (!matches.length) {
+        list.classList.add("hidden");
+        return;
+      }
+
+      list.innerHTML = "";
+      matches.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left px-3.5 py-2 text-xs hover:bg-lounge-700 flex items-center justify-between gap-2 text-gray-200 cursor-pointer";
+        btn.innerHTML = `<span class="font-semibold text-white truncate">${t.title}</span><span class="text-gray-400 shrink-0">${t.artist}</span>`;
+        btn.addEventListener("click", () => {
+          document.getElementById("ntt-guess-input").value = t.title;
+          list.classList.add("hidden");
+          document.getElementById("ntt-guess-input").focus();
+        });
+        list.appendChild(btn);
+      });
+      list.classList.remove("hidden");
+    }
+
+    function handleNttGuess(e) {
+      e.preventDefault();
+      if (game.roundResolved) return;
+      const input = document.getElementById("ntt-guess-input");
+      const guess = input.value.trim();
+      if (!guess) return;
+
+      document.getElementById("ntt-autocomplete-list").classList.add("hidden");
+      const track = game.currentTrack;
+      const player = game.players[game.turnIndex];
+
+      if (checkTrackGuess(guess, track)) {
+        const tier = NTT_TIERS[game.nttTierIndex];
+        const elapsed = Math.max(0.5, (performance.now() - game.roundStartTime) / 1000);
+        const speedBonus = elapsed < 6 ? 100 : 0;
+        const pts = tier.points + speedBonus;
+
+        player.score += pts;
+        player.streak += 1;
+        player.nttAttempts += 1;
+        player.nttWins += 1;
+        if (track.year) player.solvedYears.push(track.year);
+
+        resolveTurn({
+          won: true,
+          pointsDelta: pts,
+          badgeText: speedBonus ? `Nailed It! (+${speedBonus} Speed Bonus)` : `Identified at ${tier.label}!`
+        });
+      } else if (game.nttTierIndex < NTT_TIERS.length - 1) {
+        game.nttTierIndex += 1;
+        renderNttTiers();
+        showToast(`Not "${guess}" — unlocked ${NTT_TIERS[game.nttTierIndex].label} snippet!`, "info");
+        input.select();
+      } else {
+        player.streak = 0;
+        player.nttAttempts += 1;
+        resolveTurn({ won: false, pointsDelta: 0, badgeText: "Out of Snippets" });
+      }
+    }
+
+    // --- Hitster Timeline ---
+    function setupHitsterRoundUI() {
+      const player = game.players[game.turnIndex];
+      document.getElementById("hitster-progress-label").textContent = `${player.timeline.length} / ${config.hitsterGoal} Cards`;
+      document.getElementById("hitster-exact-year-box").classList.toggle("hidden", !config.hitsterExactBonus);
+      document.getElementById("hitster-exact-year-input").value = "";
+      document.getElementById("player-timer-max").textContent = "15.0s";
+      renderHitsterTimeline();
+    }
+
+    function renderHitsterTimeline() {
+      const container = document.getElementById("hitster-timeline-track");
+      container.innerHTML = "";
+      const timeline = game.players[game.turnIndex].timeline;
+
+      for (let slotIdx = 0; slotIdx <= timeline.length; slotIdx++) {
+        const slotBtn = document.createElement("button");
+        slotBtn.type = "button";
+        slotBtn.className = "timeline-slot-btn min-w-[100px] px-2.5 py-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-center gap-1 transition cursor-pointer shrink-0";
+
+        let slotLabel = "Place Here";
+        let rangeHint = "";
+        if (slotIdx === 0 && timeline.length > 0) {
+          slotLabel = `Before ${timeline[0].year}`;
+          rangeHint = `≤ ${timeline[0].year}`;
+        } else if (slotIdx === timeline.length && timeline.length > 0) {
+          slotLabel = `After ${timeline[timeline.length - 1].year}`;
+          rangeHint = `≥ ${timeline[timeline.length - 1].year}`;
+        } else if (timeline.length > 0) {
+          slotLabel = "Between";
+          rangeHint = `${timeline[slotIdx - 1].year} & ${timeline[slotIdx].year}`;
+        }
+
+        slotBtn.innerHTML = `<span class="text-seagreen-300 font-bold text-base">+</span><span class="text-[11px] font-mono font-semibold text-emerald-100">${slotLabel}</span><span class="text-[10px] font-mono text-gray-400">${rangeHint}</span>`;
+        slotBtn.addEventListener("click", () => handleHitsterPlace(slotIdx));
+        container.appendChild(slotBtn);
+
+        if (slotIdx < timeline.length) {
+          const card = timeline[slotIdx];
+          const cardEl = document.createElement("div");
+          cardEl.className = "w-36 rounded-xl bg-lounge-800 border border-lounge-600 p-3 flex flex-col justify-between shrink-0 shadow-md";
+          cardEl.innerHTML = `
+            <div class="flex items-center justify-between gap-1 mb-1.5">
+              <span class="font-mono font-bold text-sm px-2 py-0.5 rounded bg-seagreen-400 text-lounge-950">${card.year}</span>
+              <span class="text-[10px] font-mono text-gray-400">#${slotIdx + 1}</span>
+            </div>
+            <div class="text-xs font-bold text-white line-clamp-2 leading-snug">${card.title}</div>
+            <div class="text-[11px] text-gray-400 truncate mt-1">${card.artist}</div>
+          `;
+          container.appendChild(cardEl);
+        }
+      }
+    }
+
+    function handleHitsterPlace(slotIdx) {
+      if (game.roundResolved) return;
+      const player = game.players[game.turnIndex];
+      const timeline = player.timeline;
+      const track = game.currentTrack;
+      const targetYear = Number(track.year) || 2000;
+
+      const leftYear = slotIdx > 0 ? Number(timeline[slotIdx - 1].year) : -Infinity;
+      const rightYear = slotIdx < timeline.length ? Number(timeline[slotIdx].year) : Infinity;
+      const isCorrect = targetYear >= leftYear && targetYear <= rightYear;
+
+      const exactVal = parseInt(document.getElementById("hitster-exact-year-input").value, 10);
+      const exactHit = config.hitsterExactBonus && !isNaN(exactVal) && exactVal === targetYear;
+
+      if (isCorrect) {
+        timeline.splice(slotIdx, 0, { ...track });
+        timeline.sort((a, b) => a.year - b.year);
+        const pts = 500 + (exactHit ? 500 : 0);
+        player.score += pts;
+        player.streak += 1;
+        player.solvedYears.push(targetYear);
+        renderHitsterTimeline();
+        document.getElementById("hitster-progress-label").textContent = `${player.timeline.length} / ${config.hitsterGoal} Cards`;
+        resolveTurn({
+          won: true,
+          pointsDelta: pts,
+          badgeText: exactHit ? `Spot On + Exact Year (${targetYear})!` : `Correct Era (${targetYear})!`
+        });
+      } else {
+        player.streak = 0;
+        resolveTurn({
+          won: false,
+          pointsDelta: 0,
+          badgeText: `Wrong Slot — Released in ${targetYear}`
+        });
+      }
+    }
+
+    // --- Guess the Daylist ---
+    function highlightDaylistClipBtn(activeIdx) {
+      game.daylistSelectedClipIdx = activeIdx;
+      document.querySelectorAll(".daylist-clip-btn").forEach((btn, idx) => {
+        btn.className = idx === activeIdx
+          ? "daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer"
+          : "daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer";
+      });
+    }
+
+    function setupDaylistRoundUI() {
+      const idx = (allPlaylists.findIndex((p) => p.id === config.playlistId) + game.roundNumber - 1) % allPlaylists.length;
+      const mystery = allPlaylists[idx];
+      game.daylistMysteryCrate = mystery;
+      game.daylistSelectedClipIdx = 0;
+      document.getElementById("player-timer-max").textContent = "5.0s";
+      document.getElementById("daylist-freetext-input").value = "";
+      highlightDaylistClipBtn(0);
+
+      const correct = mystery.daylistVibe || mystery.title;
+      const distractors = Array.isArray(mystery.distractorVibes) && mystery.distractorVibes.length >= 3
+        ? mystery.distractorVibes.slice(0, 3)
+        : ["Sunday morning acoustic coffeehouse", "late-night 80s synthwave drive", "90s college radio indie rock"];
+
+      const choices = shuffleArray([correct, ...distractors]);
+      const grid = document.getElementById("daylist-options-grid");
+      grid.innerHTML = "";
+      choices.forEach((choiceText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left p-3.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 hover:border-seagreen-400 text-sm font-medium text-white transition cursor-pointer";
+        btn.textContent = `"${choiceText}"`;
+        btn.addEventListener("click", () => {
+          if (game.roundResolved) return;
+          const isRight = choiceText === correct;
+          const player = game.players[game.turnIndex];
+          const freeText = document.getElementById("daylist-freetext-input").value.trim();
+          const bonus = isRight && checkVibeBonusMatch(freeText, mystery);
+          const pts = isRight ? (750 + (bonus ? 250 : 0)) : 0;
+
+          if (isRight) {
+            player.score += pts;
+            player.streak += 1;
+            player.daylistHits += 1;
+          } else {
+            player.streak = 0;
+          }
+
+          game.currentTrack = mystery.tracks[0];
+          resolveTurn({
+            won: isRight,
+            pointsDelta: pts,
+            badgeText: isRight ? (bonus ? "Vibe Matched + Free-Text Bonus!" : `Vibe Matched: "${correct}"`) : `Actual Vibe: "${correct}"`
+          });
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // --- Turn Resolution & End of Game ---
+    async function resolveTurn({ won, pointsDelta, badgeText }) {
+      audioController.stop();
+      game.roundResolved = true;
+      renderScoreboard();
+
+      const track = await resolveTrackPreview(game.currentTrack);
+      if (track.artworkUrl) {
+        const art = document.getElementById("vinyl-center-art");
+        art.src = track.artworkUrl;
+        art.classList.remove("hidden");
+        document.getElementById("vinyl-center-mystery").classList.add("hidden");
+      }
+
+      game.sessionLog.push({
+        player: game.players[game.turnIndex].name,
+        title: track.title,
+        artist: track.artist,
+        year: track.year,
+        won,
+        points: pointsDelta
+      });
+
+      const card = document.getElementById("round-reveal-card");
+      const badge = document.getElementById("reveal-status-badge");
+      const delta = document.getElementById("reveal-points-delta");
+      card.className = "lounge-card rounded-2xl p-5 space-y-4 border-2";
+      if (won) {
+        card.classList.add("border-emerald-500/60", "bg-emerald-950/20");
+        badge.className = "text-xs font-mono font-bold uppercase tracking-wider text-emerald-400";
+        delta.className = "font-mono font-bold text-base text-emerald-400";
+        delta.textContent = `+${pointsDelta} pts`;
+      } else {
+        card.classList.add("border-rose-500/60", "bg-rose-950/20");
+        badge.className = "text-xs font-mono font-bold uppercase tracking-wider text-rose-400";
+        delta.className = "font-mono font-bold text-base text-gray-400";
+        delta.textContent = "0 pts";
+      }
+
+      badge.textContent = badgeText;
+      document.getElementById("reveal-track-title").textContent = track.title;
+      document.getElementById("reveal-track-meta").textContent = `${track.artist} · Released ${track.year}`;
+      document.getElementById("reveal-album-art").src = track.artworkUrl || "https://placehold.co/200x200/21242e/fbbf24?text=Vinyl";
+
+      const noteBox = document.getElementById("reveal-lecture-note-box");
+      if (track.note) {
+        document.getElementById("reveal-lecture-note-text").textContent = track.note;
+        noteBox.classList.remove("hidden");
+      } else {
+        noteBox.classList.add("hidden");
+      }
+
+      document.getElementById("panel-mode-ntt").classList.add("hidden");
+      document.getElementById("panel-mode-hitster").classList.add("hidden");
+      document.getElementById("panel-mode-daylist").classList.add("hidden");
+      card.classList.remove("hidden");
+
+      const done = checkIsGameOver();
+      const nextPlayerIdx = (game.turnIndex + 1) % config.playersCount;
+      document.getElementById("btn-next-turn").textContent = done
+        ? "View Final Results →"
+        : (config.playersCount > 1 ? `Next: ${game.players[nextPlayerIdx].name} →` : "Next Track →");
+    }
+
+    function checkIsGameOver() {
+      if (config.mode === "hitster") {
+        const anyoneReachedGoal = game.players.some((p) => p.timeline.length >= config.hitsterGoal);
+        if (!anyoneReachedGoal) return false;
+        // Finish the current round so every player gets equal turns
+        return game.turnIndex === config.playersCount - 1;
+      }
+      return game.sessionLog.length >= config.roundsToPlay * config.playersCount;
+    }
+
+    function handleNextTurnButton() {
+      if (checkIsGameOver()) {
+        finishGameSession();
+        return;
+      }
+      if (config.playersCount > 1) {
+        game.turnIndex = (game.turnIndex + 1) % config.playersCount;
+        if (game.turnIndex === 0) game.roundNumber += 1;
+        prepareCurrentTurn(true);
+      } else {
+        game.roundNumber += 1;
+        prepareCurrentTurn(false);
+      }
+    }
+
+    function finishGameSession() {
+      audioController.stop();
+      document.getElementById("gameplay-workspace").classList.add("hidden");
+      document.getElementById("pass-curtain-panel").classList.add("hidden");
+      document.getElementById("game-over-panel").classList.remove("hidden");
+
+      const pl = getSelectedPlaylist();
+      const p0 = game.players[0];
+
+      // Rank players by timeline length (Hitster) then score
+      const ranked = [...game.players].sort((a, b) => {
+        if (config.mode === "hitster" && b.timeline.length !== a.timeline.length) {
+          return b.timeline.length - a.timeline.length;
+        }
+        return b.score - a.score;
+      });
+
+      const top = ranked[0];
+      const runnerUp = ranked[1];
+      const isTie = runnerUp && (
+        config.mode === "hitster"
+          ? top.timeline.length === runnerUp.timeline.length && top.score === runnerUp.score
+          : top.score === runnerUp.score
+      );
+
+      let headline = `${p0.name}: ${p0.score} pts`;
+      let p0Won = true;
+
+      if (config.playersCount > 1) {
+        p0Won = !isTie && top.name === p0.name;
+        headline = isTie
+          ? "Tie Game!"
+          : (config.mode === "hitster" ? `${top.name} Wins the Timeline!` : `${top.name} Wins!`);
+      } else if (config.mode === "hitster") {
+        p0Won = p0.timeline.length >= config.hitsterGoal;
+        headline = p0Won ? `Timeline Complete (${p0.timeline.length} Cards)!` : "Session Ended";
+      }
+
+      document.getElementById("gameover-headline").textContent = headline;
+      document.getElementById("gameover-final-badge").innerHTML = `<div class="text-lg font-bold text-seagreen-300">${pl.title}</div><div class="text-xs text-gray-400">${game.sessionLog.length} total turns</div>`;
+
+      const breakdown = document.getElementById("gameover-breakdown");
+      breakdown.innerHTML = "";
+      ranked.forEach((player, rankIdx) => {
+        const card = document.createElement("div");
+        const isFirst = rankIdx === 0 && config.playersCount > 1 && !isTie;
+        card.className = `lounge-subcard rounded-xl p-4 flex items-center justify-between ${isFirst ? "border-seagreen-400/70 bg-seagreen-500/10" : ""}`;
+        const rankPrefix = config.playersCount > 1 ? `#${rankIdx + 1} · ` : "";
+        card.innerHTML = `<div><div class="font-display font-bold text-white text-base">${rankPrefix}${player.name}</div><div class="text-xs font-mono text-gray-400">${config.mode === "hitster" ? `${player.timeline.length} timeline cards` : `Best streak: ${player.streak}`}</div></div><div class="font-mono text-xl font-bold text-seagreen-300">${player.score} pts</div>`;
+        breakdown.appendChild(card);
+      });
+
+      const standingsLines = config.playersCount > 1
+        ? ranked.map((p, idx) => `${idx + 1}. ${p.name}: ${config.mode === "hitster" ? `${p.timeline.length} cards (${p.score} pts)` : `${p.score} pts`}`).join("\n")
+        : game.sessionLog.map((r) => (r.won ? "🟩" : "⬛")).join("");
+
+      const shareText = [`🎵 Name That Tune — ${pl.title}`, headline, standingsLines].join("\n");
+      document.getElementById("gameover-share-text").textContent = shareText;
+
+      const p0Log = game.sessionLog.filter((l) => l.player === p0.name);
+      const p0Wins = p0Log.filter((l) => l.won).length;
+      recordMatchStats(getActiveProfileName(), {
+        mode: config.mode,
+        modeLabel: config.mode === "ntt" ? "Name That Tune" : config.mode === "hitster" ? "Music Timeline" : "Daylist",
+        playlistTitle: pl.title,
+        points: p0.score,
+        won: p0Won,
+        bestStreak: p0.streak,
+        nttAttempts: p0.nttAttempts,
+        nttWins: p0.nttWins,
+        daylistHits: p0.daylistHits,
+        solvedYears: p0.solvedYears,
+        resultLabel: config.mode === "hitster" ? `${p0.timeline.length}/${config.hitsterGoal} cards` : `${p0Wins}/${p0Log.length} solved`
+      });
+    }
+
+    /* =========================================================================
+       7. UI RENDERERS FOR DROPDOWNS, STAGED PLAYLISTS & STATS
+       ========================================================================= */
+    function renderRosterInputs() {
+      document.getElementById("roster-count-label").textContent = String(rosterDraftNames.length);
+      const addBtn = document.getElementById("btn-add-player");
+      addBtn.disabled = rosterDraftNames.length >= 8;
+      addBtn.classList.toggle("opacity-40", rosterDraftNames.length >= 8);
+
+      const grid = document.getElementById("player-roster-inputs");
+      grid.innerHTML = "";
+      rosterDraftNames.forEach((val, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "flex items-center gap-1.5";
+        wrap.innerHTML = `
+          <input type="text" value="${(val || "").replace(/"/g, "&quot;")}" placeholder="Player ${idx + 1}" class="roster-inp w-full rounded-lg bg-lounge-800 border border-lounge-600 px-3 py-1.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
+          ${rosterDraftNames.length > 2 ? `<button type="button" class="rm-player-btn px-2 py-1.5 rounded-lg bg-lounge-800 hover:bg-rose-950 border border-lounge-600 text-xs text-gray-400 hover:text-rose-300 cursor-pointer" title="Remove player">✕</button>` : ""}
+        `;
+        wrap.querySelector(".roster-inp").addEventListener("input", (e) => {
+          rosterDraftNames[idx] = e.target.value;
+        });
+        const rmBtn = wrap.querySelector(".rm-player-btn");
+        if (rmBtn) {
+          rmBtn.addEventListener("click", () => {
+            rosterDraftNames.splice(idx, 1);
+            config.playersCount = rosterDraftNames.length;
+            renderRosterInputs();
+          });
+        }
+        grid.appendChild(wrap);
+      });
+    }
+
+    function renderPlaylistDropdown() {
+      const sel = document.getElementById("playlist-select");
+      sel.innerHTML = "";
+      allPlaylists.forEach((pl) => {
+        const opt = document.createElement("option");
+        opt.value = pl.id;
+        opt.textContent = `${pl.title} (${pl.tracks.length} tracks)`;
+        if (pl.id === config.playlistId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderStagedTracks() {
+      document.getElementById("staged-count-badge").textContent = `${stagedTracks.length} tracks`;
+      const ul = document.getElementById("staged-tracks-list");
+      if (!stagedTracks.length) {
+        ul.innerHTML = `<li class="text-xs text-gray-400 italic py-3 text-center">Load a Spotify playlist or search tracks on the left to stage them here.</li>`;
+        return;
+      }
+
+      ul.innerHTML = "";
+      stagedTracks.forEach((t, idx) => {
+        const li = document.createElement("li");
+        li.className = "lounge-subcard rounded-xl p-2.5 space-y-1.5 text-xs";
+        li.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-white truncate">${t.title}</div>
+              <div class="text-gray-400 truncate">${t.artist}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="number" value="${t.year}" min="1900" max="2026" class="yr-inp w-16 rounded bg-lounge-950 border border-lounge-600 px-1.5 py-0.5 font-mono text-seagreen-300 text-xs text-center" />
+              <button type="button" class="rm-btn text-gray-400 hover:text-rose-400 px-1 cursor-pointer">✕</button>
+            </div>
+          </div>
+          <input type="text" value="${(t.note || "").replace(/"/g, "&quot;")}" placeholder="Optional lecture / liner note..." class="note-inp w-full rounded bg-lounge-950 border border-lounge-700 px-2.5 py-1 text-[11px] text-gray-300 placeholder:text-gray-600 focus:outline-none focus:border-seagreen-400" />
+        `;
+        li.querySelector(".yr-inp").addEventListener("change", (e) => { stagedTracks[idx].year = parseInt(e.target.value, 10) || t.year; });
+        li.querySelector(".note-inp").addEventListener("input", (e) => { stagedTracks[idx].note = e.target.value; });
+        li.querySelector(".rm-btn").addEventListener("click", () => { stagedTracks.splice(idx, 1); renderStagedTracks(); });
+        ul.appendChild(li);
+      });
+    }
+
+    function renderStatsModal() {
+      const name = getActiveProfileName();
+      const profiles = getProfilesMap();
+      const p = profiles[name] || createEmptyProfileStats();
+
+      document.getElementById("header-profile-name").textContent = name;
+      document.getElementById("stats-modal-heading").textContent = `${name} — Gameplay Stats`;
+
+      const sel = document.getElementById("profile-select");
+      sel.innerHTML = "";
+      Object.keys(profiles).forEach((prof) => {
+        const opt = document.createElement("option");
+        opt.value = prof;
+        opt.textContent = prof;
+        if (prof === name) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      document.getElementById("stat-games").textContent = String(p.gamesPlayed);
+      document.getElementById("stat-ntt-acc").textContent = `${p.nttAttempts > 0 ? Math.round((p.nttWins / p.nttAttempts) * 100) : 0}%`;
+      document.getElementById("stat-hitster-rate").textContent = `${p.hitsterGames > 0 ? Math.round((p.hitsterWins / p.hitsterGames) * 100) : 0}%`;
+      document.getElementById("stat-streak").textContent = String(p.bestStreak);
+      document.getElementById("stat-daylist").textContent = String(p.daylistHits || 0);
+      const decades = Object.entries(p.decadeCounts || {}).sort((a, b) => b[1] - a[1]);
+      document.getElementById("stat-era").textContent = decades.length ? decades[0][0] : "—";
+      document.getElementById("stat-total-pts").textContent = `${p.totalPoints.toLocaleString()} pts`;
+
+      const hist = document.getElementById("match-history-list");
+      if (!p.history || !p.history.length) {
+        hist.innerHTML = `<p class="text-xs text-gray-400 italic">No matches recorded yet.</p>`;
+        return;
+      }
+      hist.innerHTML = "";
+      p.history.forEach((h) => {
+        const row = document.createElement("div");
+        row.className = "lounge-subcard rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs";
+        row.innerHTML = `<div class="min-w-0"><div class="font-semibold text-white truncate">${h.playlist}</div><div class="font-mono text-[11px] text-gray-400">${h.date} · ${h.mode} · ${h.result}</div></div><div class="font-mono font-bold text-seagreen-300 shrink-0">${h.points} pts</div>`;
+        hist.appendChild(row);
+      });
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? "nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-seagreen-400 text-lounge-950 cursor-pointer"
+          : "nav-tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-gray-300 hover:text-white cursor-pointer";
+      });
+      document.getElementById("view-play").classList.toggle("hidden", viewName !== "play");
+      document.getElementById("view-playlists").classList.toggle("hidden", viewName !== "playlists");
+    }
+
+    function switchLibTab(tabName) {
+      document.querySelectorAll(".lib-tab-btn").forEach((btn) => {
+        const active = btn.dataset.libTab === tabName;
+        btn.className = active
+          ? "lib-tab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer"
+          : "lib-tab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-gray-300 hover:text-white cursor-pointer";
+      });
+      document.getElementById("lib-panel-spotify-mine").classList.toggle("hidden", tabName !== "spotify-mine");
+      document.getElementById("lib-panel-spotify-url").classList.toggle("hidden", tabName !== "spotify-url");
+      document.getElementById("lib-panel-itunes-search").classList.toggle("hidden", tabName !== "itunes-search");
+    }
+
+    /* =========================================================================
+       8. EVENT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    document.addEventListener("DOMContentLoaded", async () => {
+      await handleSpotifyOAuthCallbackIfPresent();
+      applyCuratorVisibility();
+      loadAllPlaylists();
+      renderPlaylistDropdown();
+      renderStatsModal();
+      updateSpotifyAuthUI();
+
+      if (getSpotifyTokenObj()) {
+        loadSignedInSpotifyLibrary();
+      }
+
+      // Primary Nav
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchView(btn.dataset.nav));
+      });
+      document.querySelectorAll(".lib-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchLibTab(btn.dataset.libTab));
+      });
+
+      // Toast Close
+      document.getElementById("toast-close").addEventListener("click", () => document.getElementById("toast-bar").classList.add("hidden"));
+
+      // Spotify Sign-In & Setup Modal
+      const openOrLoginSpotify = () => {
+        if (getSpotifyTokenObj()) {
+          switchView("playlists");
+          switchLibTab("spotify-mine");
+        } else {
+          initiateSpotifyLogin();
+        }
+      };
+      document.getElementById("btn-header-spotify").addEventListener("click", openOrLoginSpotify);
+      document.getElementById("btn-spotify-connect-card").addEventListener("click", openOrLoginSpotify);
+      document.getElementById("btn-panel-spotify-login").addEventListener("click", initiateSpotifyLogin);
+      document.getElementById("btn-quick-sync-spotify").addEventListener("click", () => {
+        if (getSpotifyTokenObj()) {
+          switchView("playlists");
+          switchLibTab("spotify-mine");
+        } else {
+          initiateSpotifyLogin();
+        }
+      });
+
+      document.getElementById("btn-open-spotify-setup").addEventListener("click", () => {
+        document.getElementById("spotify-redirect-uri-text").textContent = getSpotifyRedirectUri();
+        document.getElementById("spotify-client-id-input").value = getConfiguredSpotifyClientId();
+        document.getElementById("modal-spotify-setup").classList.remove("hidden");
+      });
+      document.getElementById("close-spotify-setup").addEventListener("click", () => document.getElementById("modal-spotify-setup").classList.add("hidden"));
+      document.getElementById("btn-copy-redirect-uri").addEventListener("click", () => {
+        copyTextFallback(getSpotifyRedirectUri(), "Copied Redirect URI!");
+      });
+      document.getElementById("btn-save-and-login-spotify").addEventListener("click", () => {
+        const cid = document.getElementById("spotify-client-id-input").value.trim();
+        if (!cid) {
+          showToast("Paste your Spotify Client ID first.", "error");
+          return;
+        }
+        localStorage.setItem(STORAGE_KEYS.SPOTIFY_CLIENT_ID, cid);
+        document.getElementById("modal-spotify-setup").classList.add("hidden");
+        initiateSpotifyLogin();
+      });
+
+      document.getElementById("btn-refresh-my-playlists").addEventListener("click", loadSignedInSpotifyLibrary);
+      document.getElementById("btn-spotify-logout").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEYS.SPOTIFY_TOKEN);
+        spotifyUser = null;
+        updateSpotifyAuthUI();
+        showToast("Signed out of Spotify.", "info");
+      });
+
+      // Import Spotify URL
+      document.getElementById("btn-load-spotify-url").addEventListener("click", () => {
+        const raw = document.getElementById("spotify-url-input").value.trim();
+        const id = extractSpotifyPlaylistId(raw);
+        if (!id) {
+          showToast("Enter a valid Spotify playlist URL (https://open.spotify.com/playlist/...).", "error");
+          return;
+        }
+        importSpotifyPlaylistById(id, true);
+      });
+
+      // iTunes Song Search
+      document.getElementById("itunes-search-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = document.getElementById("itunes-search-input").value.trim();
+        if (!q) return;
+        const box = document.getElementById("itunes-search-results");
+        box.innerHTML = `<p class="text-xs font-mono text-seagreen-300 py-4 text-center">Searching songs...</p>`;
+        try {
+          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=15`);
+          const data = await res.json();
+          const items = data.results || [];
+          if (!items.length) {
+            box.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">No matching songs found.</p>`;
+            return;
+          }
+          box.innerHTML = "";
+          items.forEach((item) => {
+            const yr = item.releaseDate ? new Date(item.releaseDate).getUTCFullYear() : 2000;
+            const cand = {
+              title: item.trackName,
+              artist: item.artistName,
+              year: yr,
+              previewUrl: item.previewUrl || null,
+              artworkUrl: item.artworkUrl100 ? item.artworkUrl100.replace("100x100bb", "300x300bb") : null,
+              note: ""
+            };
+            const row = document.createElement("div");
+            row.className = "lounge-subcard rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs";
+            row.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${item.artworkUrl60 || ""}" alt="" class="w-10 h-10 rounded-lg bg-lounge-950 object-cover shrink-0" />
+                <div class="min-w-0">
+                  <div class="font-semibold text-white truncate">${item.trackName}</div>
+                  <div class="text-gray-400 truncate">${item.artistName} · <span class="font-mono text-seagreen-300">${yr}</span></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" class="test-btn px-2.5 py-1.5 rounded-lg bg-lounge-950 hover:bg-lounge-700 border border-lounge-600 text-gray-200 font-mono cursor-pointer">▶</button>
+                <button type="button" class="add-btn px-3 py-1.5 rounded-lg bg-seagreen-500/20 hover:bg-seagreen-400 text-seagreen-300 hover:text-lounge-950 font-bold cursor-pointer">+ Add</button>
+              </div>
+            `;
+            row.querySelector(".test-btn").addEventListener("click", () => audioController.playSnippet(cand, 10, false));
+            row.querySelector(".add-btn").addEventListener("click", () => { stagedTracks.push({ ...cand }); renderStagedTracks(); });
+            box.appendChild(row);
+          });
+        } catch (_) {
+          box.innerHTML = `<p class="text-xs text-rose-400 py-4 text-center">Search failed.</p>`;
+        }
+      });
+
+      // Staged Playlist Actions & Preset JSON Exporter
+      document.getElementById("btn-clear-staged").addEventListener("click", () => { stagedTracks = []; renderStagedTracks(); });
+      document.getElementById("btn-save-and-play-staged").addEventListener("click", () => {
+        if (stagedTracks.length < 2) {
+          showToast("Stage at least 2 tracks first.", "error");
+          return;
+        }
+        const title = document.getElementById("staged-playlist-title").value.trim() || "Custom Playlist";
+        const vibe = document.getElementById("staged-playlist-vibe").value.trim() || title.toLowerCase();
+        const pl = {
+          id: `custom-${Date.now()}`,
+          title,
+          curator: getActiveProfileName(),
+          daylistVibe: vibe,
+          distractorVibes: ["Sunday morning acoustic coffeehouse", "90s stadium rock power ballads", "late-night Tokyo jazz fusion"],
+          tracks: [...stagedTracks]
+        };
+        saveCustomPlaylist(pl);
+        config.playlistId = pl.id;
+        renderPlaylistDropdown();
+        switchView("play");
+        startNewGame();
+      });
+
+      document.getElementById("btn-copy-preset-json").addEventListener("click", () => {
+        if (!stagedTracks.length) {
+          showToast("Stage a playlist first before copying Preset JSON.", "error");
+          return;
+        }
+        const title = document.getElementById("staged-playlist-title").value.trim() || "Curated Playlist";
+        const vibe = document.getElementById("staged-playlist-vibe").value.trim() || title.toLowerCase();
+        const exportObj = {
+          id: `preset-${Date.now()}`,
+          title,
+          curator: "Curated Preset",
+          daylistVibe: vibe,
+          distractorVibes: ["Sunday morning acoustic coffeehouse", "90s stadium rock power ballads", "late-night Tokyo jazz fusion"],
+          tracks: stagedTracks.map(({ title, artist, year, note }) => ({ title, artist, year, note: note || "" }))
+        };
+        copyTextFallback(JSON.stringify(exportObj, null, 2), "Copied Preset JSON! Paste into PRESET_PLAYLISTS in needledrop.html.");
+      });
+
+      // Stats & Profiles Modal
+      document.getElementById("btn-open-stats").addEventListener("click", () => {
+        renderStatsModal();
+        document.getElementById("modal-stats").classList.remove("hidden");
+      });
+      document.getElementById("close-stats-modal").addEventListener("click", () => document.getElementById("modal-stats").classList.add("hidden"));
+      document.getElementById("profile-select").addEventListener("change", (e) => {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE, e.target.value);
+        renderStatsModal();
+      });
+      document.getElementById("create-profile-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("new-profile-input").value.trim();
+        if (!name) return;
+        ensureProfileExists(name);
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE, name);
+        document.getElementById("new-profile-input").value = "";
+        renderStatsModal();
+        showToast(`Switched profile to ${name}`, "success");
+      });
+      document.getElementById("btn-reset-stats").addEventListener("click", () => {
+        const name = getActiveProfileName();
+        const profiles = getProfilesMap();
+        profiles[name] = createEmptyProfileStats();
+        localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
+        renderStatsModal();
+        showToast(`Reset stats for ${name}`, "info");
+      });
+
+      // Lobby Mode & Player Count Toggles
+      document.querySelectorAll(".mode-card-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          config.mode = btn.dataset.mode;
+          document.querySelectorAll(".mode-card-btn").forEach((b) => {
+            const active = b.dataset.mode === config.mode;
+            b.className = active
+              ? "mode-card-btn text-left p-4 rounded-xl border-2 border-seagreen-400 bg-seagreen-500/15 transition cursor-pointer"
+              : "mode-card-btn text-left p-4 rounded-xl border border-lounge-700 bg-lounge-800/60 hover:border-lounge-600 transition cursor-pointer";
+          });
+          document.getElementById("hitster-options-box").classList.toggle("hidden", config.mode !== "hitster");
+          document.getElementById("standard-options-box").classList.toggle("hidden", config.mode === "hitster");
+        });
+      });
+
+      document.getElementById("btn-players-1").addEventListener("click", () => {
+        config.playersCount = 1;
+        document.getElementById("btn-players-1").className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-lounge-800 text-seagreen-300 border border-seagreen-400/40 cursor-pointer";
+        document.getElementById("btn-players-multi").className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white cursor-pointer";
+        document.getElementById("multi-player-bar").classList.add("hidden");
+      });
+      document.getElementById("btn-players-multi").addEventListener("click", () => {
+        if (rosterDraftNames.length < 2) rosterDraftNames = ["", ""];
+        config.playersCount = rosterDraftNames.length;
+        document.getElementById("btn-players-multi").className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-lounge-800 text-seagreen-300 border border-seagreen-400/40 cursor-pointer";
+        document.getElementById("btn-players-1").className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white cursor-pointer";
+        renderRosterInputs();
+        document.getElementById("multi-player-bar").classList.remove("hidden");
+      });
+      document.getElementById("btn-add-player").addEventListener("click", () => {
+        if (rosterDraftNames.length >= 8) return;
+        rosterDraftNames.push("");
+        config.playersCount = rosterDraftNames.length;
+        renderRosterInputs();
+      });
+
+      document.getElementById("playlist-select").addEventListener("change", (e) => { config.playlistId = e.target.value; });
+      document.getElementById("hitster-goal-select").addEventListener("change", (e) => { config.hitsterGoal = parseInt(e.target.value, 10) || 10; });
+      document.getElementById("hitster-exact-toggle").addEventListener("change", (e) => { config.hitsterExactBonus = e.target.checked; });
+      document.getElementById("rounds-select").addEventListener("change", (e) => { config.roundsToPlay = parseInt(e.target.value, 10) || 5; });
+      document.getElementById("btn-start-game").addEventListener("click", startNewGame);
+
+      // Active Stage & Audio Controls
+      document.getElementById("btn-back-lobby").addEventListener("click", () => {
+        audioController.stop();
+        game.active = false;
+        document.getElementById("active-game-stage").classList.add("hidden");
+        document.getElementById("lobby-panel").classList.remove("hidden");
+      });
+
+      document.getElementById("btn-ready-next-player").addEventListener("click", () => {
+        document.getElementById("pass-curtain-panel").classList.add("hidden");
+        document.getElementById("gameplay-workspace").classList.remove("hidden");
+        game.roundStartTime = performance.now();
+      });
+
+      function triggerSnippet(forceFull = false) {
+        if (!game.active) return;
+        if (audioController.isPlaying && !forceFull) {
+          audioController.stop();
+          return;
+        }
+        if (config.mode === "daylist" && !game.roundResolved) {
+          const tracks = game.daylistMysteryCrate.tracks;
+          audioController.playSnippet(tracks[game.daylistSelectedClipIdx % tracks.length], 5.0, false);
+          return;
+        }
+        const maxSec = config.mode === "ntt" ? NTT_TIERS[game.nttTierIndex].seconds : 15.0;
+        audioController.playSnippet(game.currentTrack, maxSec, forceFull);
+      }
+
+      document.getElementById("btn-play-pause").addEventListener("click", () => triggerSnippet(false));
+      document.getElementById("btn-replay-clip").addEventListener("click", () => { audioController.stop(); triggerSnippet(false); });
+      document.getElementById("btn-reveal-play-full").addEventListener("click", () => triggerSnippet(true));
+
+      document.getElementById("btn-play-daylist-medley").addEventListener("click", () => {
+        if (game.daylistMysteryCrate) audioController.playDaylistMedley(game.daylistMysteryCrate.tracks);
+      });
+      document.querySelectorAll(".daylist-clip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          highlightDaylistClipBtn(parseInt(btn.dataset.clipIdx, 10) || 0);
+          audioController.stop();
+          triggerSnippet(false);
+        });
+      });
+
+      document.getElementById("ntt-guess-input").addEventListener("input", (e) => updateNttAutocomplete(e.target.value));
+      document.getElementById("ntt-guess-form").addEventListener("submit", handleNttGuess);
+      document.getElementById("btn-ntt-skip-tier").addEventListener("click", () => {
+        if (game.nttTierIndex < NTT_TIERS.length - 1) {
+          audioController.stop();
+          game.nttTierIndex += 1;
+          renderNttTiers();
+          triggerSnippet(false);
+        }
+      });
+      document.getElementById("btn-ntt-give-up").addEventListener("click", () => {
+        const p = game.players[game.turnIndex];
+        p.streak = 0;
+        p.nttAttempts += 1;
+        resolveTurn({ won: false, pointsDelta: 0, badgeText: "Revealed Track" });
+      });
+
+      document.getElementById("btn-next-turn").addEventListener("click", handleNextTurnButton);
+      document.getElementById("btn-copy-gameover").addEventListener("click", () => {
+        copyTextFallback(document.getElementById("gameover-share-text").textContent, "Copied game summary!");
+      });
+      document.getElementById("btn-play-again").addEventListener("click", startNewGame);
+      document.getElementById("btn-gameover-lobby").addEventListener("click", () => {
+        document.getElementById("active-game-stage").classList.add("hidden");
+        document.getElementById("lobby-panel").classList.remove("hidden");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          curatorToolsEnabled = !curatorToolsEnabled;
+          applyCuratorVisibility();
+          if (curatorToolsEnabled) {
+            switchView("playlists");
+            showToast("Curator Mode unlocked! Configure your Spotify Client ID or Copy Preset JSON here.", "success");
+          } else {
+            showToast("Curator Mode hidden.", "info");
+          }
+          return;
+        }
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.code === "Space" && game.active && !document.getElementById("gameplay-workspace").classList.contains("hidden")) {
+          e.preventDefault();
+          triggerSnippet(false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
