@@ -1131,12 +1131,13 @@
 
       showToast("Fetching tracks from Spotify...", "info");
       try {
-        const pl = await spotifyApiGet(`/playlists/${playlistId}?fields=id,name,description,owner(display_name),tracks.items(track(name,artists(name),album(name,release_date,images)))`);
-        const items = pl.tracks?.items || [];
+        // Support both Spotify's renamed `items` field and legacy `tracks` field
+        const pl = await spotifyApiGet(`/playlists/${playlistId}`);
+        const rawEntries = pl.items?.items || pl.tracks?.items || [];
         const tracks = [];
 
-        items.forEach((entry) => {
-          const t = entry.track;
+        rawEntries.forEach((entry) => {
+          const t = entry?.item || entry?.track;
           if (!t || !t.name || !Array.isArray(t.artists) || t.artists.length === 0) return;
           const releaseDate = t.album?.release_date || "";
           const yearMatch = releaseDate.match(/\b(19\d{2}|20\d{2})\b/);
@@ -1200,7 +1201,7 @@
       grid.innerHTML = "";
       items.forEach((pl) => {
         const imgUrl = pl.images?.[0]?.url || "";
-        const trackCount = pl.tracks?.total || 0;
+        const trackCount = pl.items?.total ?? pl.tracks?.total ?? 0;
         const card = document.createElement("div");
         card.className = "lounge-subcard rounded-xl p-3 flex items-center justify-between gap-2.5 text-xs";
         card.innerHTML = `
