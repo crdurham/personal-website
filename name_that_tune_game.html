@@ -757,6 +757,9 @@
           <div class="space-y-2.5">
             <input id="staged-playlist-title" type="text" value="My Custom Playlist" placeholder="Playlist Title" class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-3 py-2 text-sm text-white focus:outline-none focus:border-seagreen-400" />
             <input id="staged-playlist-vibe" type="text" value="curated listening picks" placeholder="Daylist Vibe / Theme Clue" class="w-full rounded-xl bg-lounge-950 border border-lounge-600 px-3 py-2 text-xs text-gray-300 focus:outline-none focus:border-seagreen-400" />
+            <button id="btn-fix-remaster-years" type="button" class="w-full py-1.5 px-3 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
+              ✨ Auto-Fix Remaster / Reissue Years
+            </button>
           </div>
 
           <ul id="staged-tracks-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
@@ -1201,13 +1204,15 @@
           const yearMatch = releaseDate.match(/\b(19\d{2}|20\d{2})\b/);
           const year = yearMatch ? parseInt(yearMatch[1], 10) : 2000;
           const artwork = t.album?.images?.[0]?.url || null;
+          const albumName = t.album?.name || "";
 
           tracks.push({
             title: t.name,
             artist: t.artists[0].name,
             year,
             artworkUrl: artwork,
-            note: t.album?.name ? `From "${t.album.name}"` : ""
+            note: albumName ? `From "${albumName}"` : "",
+            _isLikelyRemaster: /(remaster|anniversary|deluxe|reissue|edition|anthology|greatest hits|best of|box set|mono|stereo)/i.test(`${t.name} ${albumName}`)
           });
         });
 
@@ -1215,6 +1220,14 @@
           showToast("That playlist has fewer than 2 playable tracks.", "error");
           return;
         }
+
+        // Automatically resolve original release years for remastered/compilation tracks
+        const remasterCandidates = tracks.filter((tr) => tr._isLikelyRemaster);
+        if (remasterCandidates.length > 0) {
+          showToast(`Imported ${tracks.length} tracks — checking original years for ${remasterCandidates.length} remasters...`, "info");
+          await fixOriginalReleaseYears(remasterCandidates);
+        }
+        tracks.forEach((tr) => { delete tr._isLikelyRemaster; });
 
         const playlistObj = {
           id: `spotify-${pl.id}`,
@@ -1345,6 +1358,55 @@
         .replace(/-\s*(remastered|live|single version|radio edit|deluxe).*$/gi, "")
         .trim();
       return `${cleanTitle} ${artist || ""}`.trim();
+    }
+
+    async function lookupEarliestOriginalYear(title, artist, currentYear) {
+      const q = encodeURIComponent(cleanTrackQuery(title, artist));
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=10`);
+        if (!res.ok) return currentYear;
+        const data = await res.json();
+        const results = Array.isArray(data.results) ? data.results : [];
+        const targetArtist = (artist || "").toLowerCase().trim();
+        const targetCoreTitle = normalizeText(cleanTrackQuery(title, ""));
+
+        let earliestYear = currentYear;
+        for (const r of results) {
+          const rArtist = (r.artistName || "").toLowerCase();
+          const rTitle = normalizeText(cleanTrackQuery(r.trackName || "", ""));
+          if (!rArtist.includes(targetArtist) && !targetArtist.includes(rArtist)) continue;
+          if (targetCoreTitle && rTitle && rTitle !== targetCoreTitle && !rTitle.includes(targetCoreTitle)) continue;
+
+          if (r.releaseDate) {
+            const yr = new Date(r.releaseDate).getUTCFullYear();
+            if (yr >= 1920 && yr < earliestYear) {
+              earliestYear = yr;
+            }
+          }
+        }
+        return earliestYear;
+      } catch (_) {
+        return currentYear;
+      }
+    }
+
+    async function fixOriginalReleaseYears(trackList, onProgress = null) {
+      let updatedCount = 0;
+      const batchSize = 5;
+      for (let i = 0; i < trackList.length; i += batchSize) {
+        const slice = trackList.slice(i, i + batchSize);
+        await Promise.all(slice.map(async (tr) => {
+          const origYear = await lookupEarliestOriginalYear(tr.title, tr.artist, tr.year);
+          if (origYear < tr.year) {
+            tr.year = origYear;
+            updatedCount += 1;
+          }
+        }));
+        if (typeof onProgress === "function") {
+          onProgress(Math.min(i + batchSize, trackList.length), trackList.length, updatedCount);
+        }
+      }
+      return updatedCount;
     }
 
     async function resolveTrackPreview(track) {
@@ -1672,10 +1734,14 @@
         custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
       } catch (_) {}
       const seenIds = new Set();
+      const seenTitles = new Set();
       const merged = [];
       [...PRESET_PLAYLISTS, ...externalPresetPlaylists, ...(Array.isArray(custom) ? custom : [])].forEach((pl) => {
-        if (!pl || seenIds.has(pl.id)) return;
+        if (!pl || !pl.title) return;
+        const normTitle = pl.title.trim().toLowerCase();
+        if (seenIds.has(pl.id) || seenTitles.has(normTitle)) return;
         seenIds.add(pl.id);
+        seenTitles.add(normTitle);
         merged.push(pl);
       });
       allPlaylists = merged;
@@ -1686,7 +1752,8 @@
       try {
         custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
       } catch (_) {}
-      custom = custom.filter((c) => c.id !== newPl.id);
+      const normTitle = (newPl.title || "").trim().toLowerCase();
+      custom = custom.filter((c) => c.id !== newPl.id && (c.title || "").trim().toLowerCase() !== normTitle);
       custom.unshift(newPl);
       localStorage.setItem(STORAGE_KEYS.CUSTOM_PLAYLISTS, JSON.stringify(custom));
       loadAllPlaylists();
@@ -2600,6 +2667,28 @@
       });
 
       // Staged Playlist Actions & Preset JSON Exporter
+      document.getElementById("btn-fix-remaster-years").addEventListener("click", async () => {
+        if (!stagedTracks.length) {
+          showToast("Stage a playlist first.", "error");
+          return;
+        }
+        const btn = document.getElementById("btn-fix-remaster-years");
+        btn.disabled = true;
+        btn.textContent = "Checking original release years...";
+        const fixed = await fixOriginalReleaseYears(stagedTracks, (done, total) => {
+          btn.textContent = `Checking years (${done}/${total})...`;
+        });
+        btn.disabled = false;
+        btn.textContent = "✨ Auto-Fix Remaster / Reissue Years";
+        renderStagedTracks();
+        showToast(
+          fixed > 0
+            ? `Updated ${fixed} remastered/reissue track${fixed === 1 ? "" : "s"} to earlier original release years!`
+            : "All staged tracks already appear to be at their earliest release years.",
+          "success"
+        );
+      });
+
       document.getElementById("btn-clear-staged").addEventListener("click", () => { stagedTracks = []; renderStagedTracks(); });
       document.getElementById("btn-save-and-play-staged").addEventListener("click", () => {
         if (stagedTracks.length < 2) {
