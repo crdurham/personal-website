@@ -1105,8 +1105,20 @@
 
         updateSpotifyAuthUI();
 
-        const playlistsData = await spotifyApiGet("/me/playlists?limit=30");
-        renderMySpotifyPlaylistsGrid(playlistsData.items || []);
+        const ownedPlaylists = [];
+        let offset = 0;
+        const pageLimit = 50;
+        while (true) {
+          const page = await spotifyApiGet(`/me/playlists?limit=${pageLimit}&offset=${offset}`);
+          const batch = Array.isArray(page.items) ? page.items : [];
+          ownedPlaylists.push(...batch);
+          if (batch.length < pageLimit || ownedPlaylists.length >= (page.total ?? batch.length)) {
+            break;
+          }
+          offset += pageLimit;
+        }
+
+        renderMySpotifyPlaylistsGrid(ownedPlaylists);
       } catch (err) {
         showToast(err.message, "error");
       }
@@ -1131,9 +1143,39 @@
 
       showToast("Fetching tracks from Spotify...", "info");
       try {
-        // Support both Spotify's renamed `items` field and legacy `tracks` field
         const pl = await spotifyApiGet(`/playlists/${playlistId}`);
-        const rawEntries = pl.items?.items || pl.tracks?.items || [];
+        const rawEntries = [];
+        const itemLimit = 50;
+
+        const initialContainer = pl.items || pl.tracks || {};
+        const initialItems = Array.isArray(initialContainer.items) ? initialContainer.items : [];
+        const expectedTotal = typeof initialContainer.total === "number" ? initialContainer.total : null;
+
+        rawEntries.push(...initialItems);
+        let itemOffset = initialItems.length;
+
+        const seenUrls = new Set();
+        let nextUrl = (expectedTotal === null || itemOffset < expectedTotal)
+          ? `/playlists/${playlistId}/items?limit=${itemLimit}&offset=${itemOffset}`
+          : null;
+
+        while (nextUrl && !seenUrls.has(nextUrl)) {
+          seenUrls.add(nextUrl);
+          const itemsPage = await spotifyApiGet(nextUrl);
+          const pageItems = Array.isArray(itemsPage.items) ? itemsPage.items : [];
+          if (!pageItems.length) break;
+
+          rawEntries.push(...pageItems);
+          itemOffset += pageItems.length;
+
+          const pageTotal = typeof itemsPage.total === "number" ? itemsPage.total : expectedTotal;
+          if (pageTotal !== null && itemOffset >= pageTotal) {
+            break;
+          }
+
+          nextUrl = `/playlists/${playlistId}/items?limit=${itemLimit}&offset=${itemOffset}`;
+        }
+
         const tracks = [];
 
         rawEntries.forEach((entry) => {
