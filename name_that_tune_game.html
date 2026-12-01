@@ -211,7 +211,7 @@
             </span>
           </div>
           <p class="text-[11px] text-gray-400 hidden sm:block">
-            Song Trivia · Music Timeline · Daylist Guessing
+            Song Trivia · Music Timeline
           </p>
         </div>
       </div>
@@ -298,7 +298,7 @@
         </div>
 
         <!-- Game Mode Selection -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <button type="button" data-mode="ntt" class="mode-card-btn text-left p-4 rounded-xl border-2 border-seagreen-400 bg-seagreen-500/15 transition cursor-pointer">
             <div class="flex items-center justify-between mb-1">
               <span class="font-display font-bold text-base text-white">Name That Tune</span>
@@ -316,16 +316,6 @@
             </div>
             <p class="text-xs text-gray-400 leading-relaxed">
               Hear a mystery track and place it chronologically before, between, or after existing year cards on your timeline.
-            </p>
-          </button>
-
-          <button type="button" data-mode="daylist" class="mode-card-btn text-left p-4 rounded-xl border border-lounge-700 bg-lounge-800/60 hover:border-lounge-600 transition cursor-pointer">
-            <div class="flex items-center justify-between mb-1">
-              <span class="font-display font-bold text-base text-white">Guess the Daylist</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-lounge-700 text-seagreen-300">4×5s Medley</span>
-            </div>
-            <p class="text-xs text-gray-400 leading-relaxed">
-              Plays 4 rapid 5-second clips back-to-back from a mystery playlist. Deduce the playlist's niche title or vibe!
             </p>
           </button>
         </div>
@@ -475,19 +465,6 @@
                   ↻
                 </button>
               </div>
-
-              <!-- Daylist Mode 4-Clip Medley Controls -->
-              <div id="daylist-clip-selector" class="hidden pt-2 space-y-2">
-                <button id="btn-play-daylist-medley" type="button" class="w-full py-2 px-3 rounded-xl bg-seagreen-500/20 hover:bg-seagreen-500/30 border border-seagreen-400/40 text-seagreen-300 text-xs font-mono font-semibold transition cursor-pointer">
-                  ▶ Play 4×5s Medley Back-to-Back (20s)
-                </button>
-                <div class="grid grid-cols-4 gap-1.5">
-                  <button type="button" data-clip-idx="0" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer">Clip 1</button>
-                  <button type="button" data-clip-idx="1" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 2</button>
-                  <button type="button" data-clip-idx="2" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 3</button>
-                  <button type="button" data-clip-idx="3" class="daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer">Clip 4</button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -557,28 +534,6 @@
               <div class="overflow-x-auto timeline-scroll pb-3 pt-1">
                 <div id="hitster-timeline-track" class="inline-flex items-stretch gap-2.5 min-w-full px-1"></div>
               </div>
-            </div>
-
-            <!-- MODE C: GUESS THE DAYLIST -->
-            <div id="panel-mode-daylist" class="hidden lounge-card rounded-2xl p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lounge-700 pb-3">
-                <div>
-                  <span class="text-[11px] font-mono uppercase tracking-wider text-seagreen-300">Vibe Deduction</span>
-                  <h4 class="font-display font-bold text-lg text-white">Name This Mystery Playlist / Daylist</h4>
-                </div>
-                <span class="text-xs font-mono text-seagreen-300 bg-seagreen-500/20 px-2.5 py-1 rounded-lg border border-seagreen-400/35">
-                  750 pts (+250 Free-Text Bonus)
-                </span>
-              </div>
-
-              <div class="p-3 rounded-xl bg-lounge-950 border border-lounge-700 space-y-1.5">
-                <label for="daylist-freetext-input" class="block text-[11px] font-mono text-seagreen-300">
-                  Optional Free-Text Vibe Guess (+250 bonus pts if keywords match):
-                </label>
-                <input id="daylist-freetext-input" type="text" placeholder="e.g. 90s grunge, rainy coffeehouse, lecture prog..." class="w-full rounded-lg bg-lounge-800 border border-lounge-600 px-3 py-1.5 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-seagreen-400" />
-              </div>
-
-              <div id="daylist-options-grid" class="grid grid-cols-1 gap-2.5"></div>
             </div>
 
             <!-- ROUND REVEAL CARD -->
@@ -933,7 +888,7 @@
     let curatorToolsEnabled = new URLSearchParams(window.location.search).get("curator") === "1";
 
     const config = {
-      mode: "ntt",                    // "ntt" | "hitster" | "daylist"
+      mode: "ntt",                    // "ntt" | "hitster"
       playersCount: 1,                // 1..8
       playerNames: ["Guest", "Player 2"],
       playlistId: "lecture-art-rock-prog",
@@ -953,8 +908,6 @@
       roundResolved: false,
       nttTierIndex: 0,
       players: [],
-      daylistSelectedClipIdx: 0,
-      daylistMysteryCrate: null,
       sessionLog: []
     };
 
@@ -1456,7 +1409,6 @@
         this.isPlaying = false;
         this.rafId = null;
         this.stopTimeout = null;
-        this.medleyAbort = false;
         this.synthCtx = null;
         this.synthNodes = [];
         this.startedAt = 0;
@@ -1464,7 +1416,6 @@
 
       stop() {
         this.isPlaying = false;
-        this.medleyAbort = true;
         cancelAnimationFrame(this.rafId);
         clearTimeout(this.stopTimeout);
         this.rafId = null;
@@ -1487,21 +1438,47 @@
 
       async playSnippet(track, maxSeconds, forceFull = false, onFinished = null) {
         this.stop();
-        this.medleyAbort = false;
         const cap = forceFull ? 30 : maxSeconds;
 
         document.getElementById("player-status-label").textContent = "Loading audio...";
         document.getElementById("player-timer-max").textContent = `${cap.toFixed(1)}s`;
 
+        // Brief spacing between iTunes lookups prevents quick rate-limit drops on later rounds
+        const now = Date.now();
+        if (!track.previewUrl && this.lastLookupAt && now - this.lastLookupAt < 180) {
+          await new Promise((r) => setTimeout(r, 180 - (now - this.lastLookupAt)));
+        }
+        this.lastLookupAt = Date.now();
+
         const resolved = await resolveTrackPreview(track);
-        if (this.medleyAbort) return;
+        if (this.isPlaying) return;
 
         if (resolved.previewUrl) {
           document.getElementById("audio-source-badge").textContent = "iTunes 30s Preview";
+          this.audio.pause();
+          this.audio.removeAttribute("src");
+          this.audio.load();
           this.audio.src = resolved.previewUrl;
-          this.audio.currentTime = 0;
+          this.audio.load();
 
           try {
+            if (this.audio.readyState < 2) {
+              await new Promise((resolve) => {
+                let settled = false;
+                const done = () => {
+                  if (settled) return;
+                  settled = true;
+                  clearTimeout(fallbackWait);
+                  this.audio.removeEventListener("canplay", done);
+                  this.audio.removeEventListener("error", done);
+                  resolve();
+                };
+                const fallbackWait = setTimeout(done, 1800);
+                this.audio.addEventListener("canplay", done, { once: true });
+                this.audio.addEventListener("error", done, { once: true });
+              });
+            }
+            this.audio.currentTime = 0;
             await this.audio.play();
             this.isPlaying = true;
             this.startedAt = performance.now();
@@ -1510,36 +1487,21 @@
             this.startProgressLoop(cap);
 
             this.stopTimeout = setTimeout(() => {
-              const aborted = this.medleyAbort;
               this.stop();
               document.getElementById("player-status-label").textContent = "Snippet finished";
-              if (!aborted && typeof onFinished === "function") onFinished();
+              if (typeof onFinished === "function") onFinished();
             }, cap * 1000);
 
             this.audio.onended = () => {
-              const aborted = this.medleyAbort;
               this.stop();
               document.getElementById("player-status-label").textContent = "Preview ended";
-              if (!aborted && typeof onFinished === "function") onFinished();
+              if (typeof onFinished === "function") onFinished();
             };
             return;
           } catch (_) {}
         }
 
         this.playSynthFallback(track, cap, onFinished);
-      }
-
-      async playDaylistMedley(tracks) {
-        this.stop();
-        this.medleyAbort = false;
-        const sample = tracks.slice(0, 4);
-        for (let i = 0; i < sample.length; i++) {
-          if (this.medleyAbort) break;
-          highlightDaylistClipBtn(i);
-          await new Promise((resolve) => {
-            this.playSnippet(sample[i], 5.0, false, () => resolve());
-          });
-        }
       }
 
       playSynthFallback(track, cap, onFinished = null) {
@@ -1588,10 +1550,9 @@
         this.startProgressLoop(cap);
 
         this.stopTimeout = setTimeout(() => {
-          const aborted = this.medleyAbort;
           this.stop();
           document.getElementById("player-status-label").textContent = "Snippet finished";
-          if (!aborted && typeof onFinished === "function") onFinished();
+          if (typeof onFinished === "function") onFinished();
         }, cap * 1000);
       }
 
@@ -1679,7 +1640,7 @@
       const words = normalizeText(freeText).split(" ").filter((w) => w.length >= 3);
       if (!words.length) return false;
       const corpus = normalizeText(`${mysteryCrate.daylistVibe || ""} ${mysteryCrate.title || ""}`);
-      return words.some((w) => corpus.includes(w));
+      return g === core;
     }
 
     function shuffleArray(arr) {
@@ -1758,14 +1719,40 @@
     function loadAllPlaylists() {
       const custom = getCustomPlaylists();
       const mergedMap = new Map();
-      [...custom, ...externalPresetPlaylists, ...PRESET_PLAYLISTS].forEach((pl) => {
-        if (pl && pl.id && Array.isArray(pl.tracks) && pl.tracks.length > 0 && !mergedMap.has(pl.id)) {
+      const seenTitles = new Map();
+      const prevSelected = getSelectedPlaylist?.();
+      const prevTitleKey = prevSelected ? normalizeText(prevSelected.title) : "";
+
+      // Prioritize external presets & custom playlists over fallback presets so a single canonical entry wins
+      [...externalPresetPlaylists, ...custom, ...PRESET_PLAYLISTS].forEach((pl) => {
+        if (!pl || !pl.id || !Array.isArray(pl.tracks) || pl.tracks.length === 0) return;
+        const titleKey = normalizeText(pl.title);
+
+        if (seenTitles.has(titleKey)) {
+          const existingId = seenTitles.get(titleKey);
+          const existingPl = mergedMap.get(existingId);
+          // Keep whichever version has more tracks (e.g., full vs partial export)
+          if (existingPl && pl.tracks.length > existingPl.tracks.length) {
+            mergedMap.delete(existingId);
+            mergedMap.set(pl.id, pl);
+            seenTitles.set(titleKey, pl.id);
+          }
+          return;
+        }
+
+        if (!mergedMap.has(pl.id)) {
           mergedMap.set(pl.id, pl);
+          if (titleKey) seenTitles.set(titleKey, pl.id);
         }
       });
+
       allPlaylists = Array.from(mergedMap.values());
-      if (allPlaylists.length > 0 && !allPlaylists.some((p) => p.id === config.playlistId)) {
-        config.playlistId = allPlaylists[0].id;
+      if (allPlaylists.length > 0) {
+        if (prevTitleKey && seenTitles.has(prevTitleKey)) {
+          config.playlistId = seenTitles.get(prevTitleKey);
+        } else if (!allPlaylists.some((p) => p.id === config.playlistId)) {
+          config.playlistId = allPlaylists[0].id;
+        }
       }
     }
 
@@ -1908,7 +1895,7 @@
       document.getElementById("game-over-panel").classList.add("hidden");
       document.getElementById("active-game-stage").classList.remove("hidden");
 
-      const modeLabels = { ntt: "Name That Tune", hitster: "Music Timeline", daylist: "Guess the Daylist" };
+      const modeLabels = { ntt: "Name That Tune", hitster: "Music Timeline" };
       document.getElementById("active-mode-badge").textContent = modeLabels[config.mode] || "Game";
       document.getElementById("active-playlist-heading").textContent = pl.title;
 
@@ -1941,8 +1928,6 @@
       document.getElementById("round-reveal-card").classList.add("hidden");
       document.getElementById("panel-mode-ntt").classList.toggle("hidden", config.mode !== "ntt");
       document.getElementById("panel-mode-hitster").classList.toggle("hidden", config.mode !== "hitster");
-      document.getElementById("panel-mode-daylist").classList.toggle("hidden", config.mode !== "daylist");
-      document.getElementById("daylist-clip-selector").classList.toggle("hidden", config.mode !== "daylist");
 
       if (config.mode === "ntt") {
         document.getElementById("ntt-guess-input").value = "";
@@ -1955,8 +1940,6 @@
         document.getElementById("hitster-exact-year-input").value = "";
         document.getElementById("player-timer-max").textContent = "15.0s";
         renderHitsterTimeline();
-      } else if (config.mode === "daylist") {
-        setupDaylistRoundUI();
       }
 
       if (showPassCurtain && config.playersCount > 1) {
@@ -2161,65 +2144,6 @@
       }
     }
 
-    // --- Guess the Daylist ---
-    function highlightDaylistClipBtn(activeIdx) {
-      game.daylistSelectedClipIdx = activeIdx;
-      document.querySelectorAll(".daylist-clip-btn").forEach((btn, idx) => {
-        btn.className = idx === activeIdx
-          ? "daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-seagreen-400 text-lounge-950 cursor-pointer"
-          : "daylist-clip-btn py-1.5 rounded-lg text-xs font-mono font-semibold bg-lounge-800 text-gray-300 border border-lounge-600 cursor-pointer";
-      });
-    }
-
-    function setupDaylistRoundUI() {
-      const idx = (allPlaylists.findIndex((p) => p.id === config.playlistId) + game.roundNumber - 1) % allPlaylists.length;
-      const mystery = allPlaylists[idx];
-      game.daylistMysteryCrate = mystery;
-      game.daylistSelectedClipIdx = 0;
-      document.getElementById("player-timer-max").textContent = "5.0s";
-      document.getElementById("daylist-freetext-input").value = "";
-      highlightDaylistClipBtn(0);
-
-      const correct = mystery.daylistVibe || mystery.title;
-      const distractors = Array.isArray(mystery.distractorVibes) && mystery.distractorVibes.length >= 3
-        ? mystery.distractorVibes.slice(0, 3)
-        : ["Sunday morning acoustic coffeehouse", "late-night 80s synthwave drive", "90s college radio indie rock"];
-
-      const choices = shuffleArray([correct, ...distractors]);
-      const grid = document.getElementById("daylist-options-grid");
-      grid.innerHTML = "";
-      choices.forEach((choiceText) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "w-full text-left p-3.5 rounded-xl bg-lounge-800 hover:bg-lounge-700 border border-lounge-600 hover:border-seagreen-400 text-sm font-medium text-white transition cursor-pointer";
-        btn.textContent = `"${choiceText}"`;
-        btn.addEventListener("click", () => {
-          if (game.roundResolved) return;
-          const isRight = choiceText === correct;
-          const player = game.players[game.turnIndex];
-          const freeText = document.getElementById("daylist-freetext-input").value.trim();
-          const bonus = isRight && checkVibeBonusMatch(freeText, mystery);
-          const pts = isRight ? (750 + (bonus ? 250 : 0)) : 0;
-
-          if (isRight) {
-            player.score += pts;
-            player.streak += 1;
-            player.daylistHits += 1;
-          } else {
-            player.streak = 0;
-          }
-
-          game.currentTrack = mystery.tracks[0];
-          resolveTurn({
-            won: isRight,
-            pointsDelta: pts,
-            badgeText: isRight ? (bonus ? "Vibe Matched + Free-Text Bonus!" : `Vibe Matched: "${correct}"`) : `Actual Vibe: "${correct}"`
-          });
-        });
-        grid.appendChild(btn);
-      });
-    }
-
     // --- Turn Resolution & End of Game ---
     async function resolveTurn({ won, pointsDelta, badgeText }) {
       audioController.stop();
@@ -2274,7 +2198,6 @@
 
       document.getElementById("panel-mode-ntt").classList.add("hidden");
       document.getElementById("panel-mode-hitster").classList.add("hidden");
-      document.getElementById("panel-mode-daylist").classList.add("hidden");
       card.classList.remove("hidden");
 
       const done = checkIsGameOver();
@@ -2372,14 +2295,13 @@
       const p0Wins = p0Log.filter((l) => l.won).length;
       recordMatchStats(getActiveProfileName(), {
         mode: config.mode,
-        modeLabel: config.mode === "ntt" ? "Name That Tune" : config.mode === "hitster" ? "Music Timeline" : "Daylist",
+        modeLabel: config.mode === "ntt" ? "Name That Tune" : "Music Timeline",
         playlistTitle: pl.title,
         points: p0.score,
         won: p0Won,
         bestStreak: p0.streak,
         nttAttempts: p0.nttAttempts,
         nttWins: p0.nttWins,
-        daylistHits: p0.daylistHits,
         solvedYears: p0.solvedYears,
         resultLabel: config.mode === "hitster" ? `${p0.timeline.length}/${config.hitsterGoal} cards` : `${p0Wins}/${p0Log.length} solved`
       });
@@ -2857,11 +2779,6 @@
           audioController.stop();
           return;
         }
-        if (config.mode === "daylist" && !game.roundResolved) {
-          const tracks = game.daylistMysteryCrate.tracks;
-          audioController.playSnippet(tracks[game.daylistSelectedClipIdx % tracks.length], 5.0, false);
-          return;
-        }
         const maxSec = config.mode === "ntt" ? NTT_TIERS[game.nttTierIndex].seconds : 15.0;
         audioController.playSnippet(game.currentTrack, maxSec, forceFull);
       }
@@ -2869,17 +2786,6 @@
       document.getElementById("btn-play-pause").addEventListener("click", () => triggerSnippet(false));
       document.getElementById("btn-replay-clip").addEventListener("click", () => { audioController.stop(); triggerSnippet(false); });
       document.getElementById("btn-reveal-play-full").addEventListener("click", () => triggerSnippet(true));
-
-      document.getElementById("btn-play-daylist-medley").addEventListener("click", () => {
-        if (game.daylistMysteryCrate) audioController.playDaylistMedley(game.daylistMysteryCrate.tracks);
-      });
-      document.querySelectorAll(".daylist-clip-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          highlightDaylistClipBtn(parseInt(btn.dataset.clipIdx, 10) || 0);
-          audioController.stop();
-          triggerSnippet(false);
-        });
-      });
 
       document.getElementById("ntt-guess-input").addEventListener("input", (e) => updateNttAutocomplete(e.target.value));
       document.getElementById("ntt-guess-form").addEventListener("submit", handleNttGuess);
