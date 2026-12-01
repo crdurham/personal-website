@@ -1,6 +1,8 @@
 
 project:
   type: website
+  resources:
+    - presets.json
 
 website:
   title: "Cole Durham"
