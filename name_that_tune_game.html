@@ -123,7 +123,7 @@
     const PRESET_PLAYLISTS = [
       {
         id: "lecture-art-rock-prog",
-        title: "Art Rock & Progressive",
+        title: "Lecture Picks: Art Rock & Prog",
         curator: "Curated Syllabus Crate",
         daylistVibe: "Tuesday morning lecture hall prog & art rock",
         distractorVibes: [
@@ -1412,7 +1412,13 @@
     async function resolveTrackPreview(track) {
       const key = `${track.title}::${track.artist}`.toLowerCase();
       if (track.previewUrl) return track;
-      if (metadataCache.has(key)) return Object.assign(track, metadataCache.get(key));
+      if (metadataCache.has(key)) {
+        const cached = metadataCache.get(key);
+        // Only short-circuit from cache if we actually found a previewUrl
+        if (cached && cached.previewUrl) {
+          return Object.assign(track, cached);
+        }
+      }
 
       const q = encodeURIComponent(cleanTrackQuery(track.title, track.artist));
       try {
@@ -1421,21 +1427,24 @@
         const data = await res.json();
         if (Array.isArray(data.results) && data.results.length > 0) {
           const targetArtist = (track.artist || "").toLowerCase();
-          const best = data.results.find((r) => (r.artistName || "").toLowerCase().includes(targetArtist)) || data.results[0];
+          const best =
+            data.results.find((r) => r.previewUrl && (r.artistName || "").toLowerCase().includes(targetArtist)) ||
+            data.results.find((r) => r.previewUrl) ||
+            data.results[0];
           const enriched = {
             previewUrl: best.previewUrl || null,
             artworkUrl: track.artworkUrl || (best.artworkUrl100 ? best.artworkUrl100.replace("100x100bb", "300x300bb") : null)
           };
-          metadataCache.set(key, enriched);
-          persistSessionCache();
+          if (enriched.previewUrl) {
+            metadataCache.set(key, enriched);
+            persistSessionCache();
+          }
           Object.assign(track, enriched);
           return track;
         }
       } catch (_) {}
 
       const fallback = { previewUrl: null, artworkUrl: track.artworkUrl || null };
-      metadataCache.set(key, fallback);
-      persistSessionCache();
       Object.assign(track, fallback);
       return track;
     }
@@ -1443,7 +1452,7 @@
     class HybridAudioController {
       constructor() {
         this.audio = new Audio();
-        this.audio.crossOrigin = "anonymous";
+        this.audio.preload = "auto";
         this.isPlaying = false;
         this.rafId = null;
         this.stopTimeout = null;
@@ -1723,69 +1732,74 @@
         const data = await res.json();
         const list = Array.isArray(data) ? data : (Array.isArray(data.playlists) ? data.playlists : []);
         externalPresetPlaylists = list.filter((pl) => pl && Array.isArray(pl.tracks) && pl.tracks.length > 0);
-      } catch (_) {
-        // Optional file; silently ignore if presets.json isn't hosted yet
+      } catch (err) {
+        if (err instanceof SyntaxError) {
+          showToast("Warning: presets.json has a syntax/truncation error and could not be loaded.", "error");
+        }
       }
     }
 
-    function loadAllPlaylists() {
-      let custom = [];
+    function getCustomPlaylists() {
       try {
-        custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
-      } catch (_) {}
-      const seenIds = new Set();
-      const seenTitles = new Set();
-      const merged = [];
-      [...PRESET_PLAYLISTS, ...externalPresetPlaylists, ...(Array.isArray(custom) ? custom : [])].forEach((pl) => {
-        if (!pl || !pl.title) return;
-        const normTitle = pl.title.trim().toLowerCase();
-        if (seenIds.has(pl.id) || seenTitles.has(normTitle)) return;
-        seenIds.add(pl.id);
-        seenTitles.add(normTitle);
-        merged.push(pl);
-      });
-      allPlaylists = merged;
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
     }
 
-    function saveCustomPlaylist(newPl) {
-      let custom = [];
-      try {
-        custom = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_PLAYLISTS) || "[]");
-      } catch (_) {}
-      const normTitle = (newPl.title || "").trim().toLowerCase();
-      custom = custom.filter((c) => c.id !== newPl.id && (c.title || "").trim().toLowerCase() !== normTitle);
-      custom.unshift(newPl);
-      localStorage.setItem(STORAGE_KEYS.CUSTOM_PLAYLISTS, JSON.stringify(custom));
+    function saveCustomPlaylist(playlistObj) {
+      const existing = getCustomPlaylists().filter((p) => p.id !== playlistObj.id);
+      existing.unshift(playlistObj);
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_PLAYLISTS, JSON.stringify(existing));
       loadAllPlaylists();
-      renderPlaylistDropdown();
+    }
+
+    function loadAllPlaylists() {
+      const custom = getCustomPlaylists();
+      const mergedMap = new Map();
+      [...custom, ...externalPresetPlaylists, ...PRESET_PLAYLISTS].forEach((pl) => {
+        if (pl && pl.id && Array.isArray(pl.tracks) && pl.tracks.length > 0 && !mergedMap.has(pl.id)) {
+          mergedMap.set(pl.id, pl);
+        }
+      });
+      allPlaylists = Array.from(mergedMap.values());
+      if (allPlaylists.length > 0 && !allPlaylists.some((p) => p.id === config.playlistId)) {
+        config.playlistId = allPlaylists[0].id;
+      }
+    }
+
+    function getSelectedPlaylist() {
+      return allPlaylists.find((p) => p.id === config.playlistId) || allPlaylists[0] || PRESET_PLAYLISTS[0];
     }
 
     function createEmptyProfileStats() {
       return {
         gamesPlayed: 0,
         totalPoints: 0,
+        bestStreak: 0,
         nttAttempts: 0,
         nttWins: 0,
         hitsterGames: 0,
         hitsterWins: 0,
         daylistHits: 0,
-        bestStreak: 0,
         decadeCounts: {},
         history: []
       };
     }
 
     function getProfilesMap() {
-      const defaults = { "Guest": createEmptyProfileStats() };
       try {
-        const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILES) || "null");
-        if (stored && typeof stored === "object" && Object.keys(stored).length > 0) {
-          if (!stored["Guest"]) stored["Guest"] = createEmptyProfileStats();
-          return stored;
-        }
-      } catch (_) {}
-      localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(defaults));
-      return defaults;
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILES) || "{}");
+        if (!parsed.Guest) parsed.Guest = createEmptyProfileStats();
+        return parsed;
+      } catch (_) {
+        return { Guest: createEmptyProfileStats() };
+      }
+    }
+
+    function getActiveProfileName() {
+      return localStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE) || "Guest";
     }
 
     function ensureProfileExists(name) {
@@ -1796,67 +1810,75 @@
       }
     }
 
-    function getActiveProfileName() {
+    function recordMatchStats(profileName, summary) {
       const profiles = getProfilesMap();
-      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE);
-      return (saved && profiles[saved]) ? saved : "Guest";
-    }
+      const stats = profiles[profileName] || createEmptyProfileStats();
 
-    function recordMatchStats(profileName, summaryObj) {
-      const profiles = getProfilesMap();
-      if (!profiles[profileName]) profiles[profileName] = createEmptyProfileStats();
-      const p = profiles[profileName];
+      stats.gamesPlayed += 1;
+      stats.totalPoints += Number(summary.points) || 0;
+      stats.bestStreak = Math.max(stats.bestStreak || 0, Number(summary.bestStreak) || 0);
+      stats.nttAttempts += Number(summary.nttAttempts) || 0;
+      stats.nttWins += Number(summary.nttWins) || 0;
+      stats.daylistHits = (stats.daylistHits || 0) + (Number(summary.daylistHits) || 0);
 
-      p.gamesPlayed += 1;
-      p.totalPoints += summaryObj.points || 0;
-      p.nttAttempts = (p.nttAttempts || 0) + (summaryObj.nttAttempts || 0);
-      p.nttWins = (p.nttWins || 0) + (summaryObj.nttWins || 0);
-      p.daylistHits = (p.daylistHits || 0) + (summaryObj.daylistHits || 0);
-      if (summaryObj.bestStreak > p.bestStreak) p.bestStreak = summaryObj.bestStreak;
-      if (summaryObj.mode === "hitster") {
-        p.hitsterGames += 1;
-        if (summaryObj.won) p.hitsterWins += 1;
+      if (summary.mode === "hitster") {
+        stats.hitsterGames += 1;
+        if (summary.won) stats.hitsterWins += 1;
       }
-      if (Array.isArray(summaryObj.solvedYears)) {
-        summaryObj.solvedYears.forEach((yr) => {
-          const dec = `${Math.floor(yr / 10) * 10}s`;
-          p.decadeCounts[dec] = (p.decadeCounts[dec] || 0) + 1;
-        });
-      }
-      p.history.unshift({
-        date: new Date().toLocaleDateString(),
-        mode: summaryObj.modeLabel,
-        playlist: summaryObj.playlistTitle,
-        points: summaryObj.points,
-        result: summaryObj.resultLabel
+
+      (summary.solvedYears || []).forEach((yr) => {
+        const decade = `${Math.floor(yr / 10) * 10}s`;
+        stats.decadeCounts[decade] = (stats.decadeCounts[decade] || 0) + 1;
       });
-      p.history = p.history.slice(0, 20);
 
+      stats.history = [
+        {
+          date: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          mode: summary.modeLabel,
+          playlist: summary.playlistTitle,
+          result: summary.resultLabel,
+          points: summary.points
+        },
+        ...(stats.history || [])
+      ].slice(0, 15);
+
+      profiles[profileName] = stats;
       localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(profiles));
       renderStatsModal();
     }
 
     /* =========================================================================
-       6. GAMEPLAY ENGINE
+       6. CORE GAME ENGINE (NTT, MUSIC TIMELINE, DAYLIST & MULTIPLAYER)
        ========================================================================= */
-    function getSelectedPlaylist() {
-      return allPlaylists.find((p) => p.id === config.playlistId) || allPlaylists[0];
+    function drawNextTrackFromDeck() {
+      if (game.deckCursor >= game.deck.length) {
+        const pl = getSelectedPlaylist();
+        game.deck = shuffleArray(pl.tracks);
+        game.deckCursor = 0;
+      }
+      const next = { ...game.deck[game.deckCursor] };
+      game.deckCursor += 1;
+      return next;
     }
 
     function startNewGame() {
       audioController.stop();
       const pl = getSelectedPlaylist();
       if (!pl || !pl.tracks || pl.tracks.length < 2) {
-        showToast("Selected playlist needs at least 2 tracks.", "error");
+        showToast("Please select a playlist with at least 2 tracks.", "error");
         return;
       }
 
       const activeProf = getActiveProfileName();
-      if (config.playersCount === 1) {
-        config.playerNames = [activeProf];
-      } else {
-        config.playerNames = rosterDraftNames.map((raw, idx) => (raw || "").trim() || `Player ${idx + 1}`);
-        config.playersCount = config.playerNames.length;
+      const playerCount = config.playersCount;
+      const names = [];
+      for (let i = 0; i < playerCount; i++) {
+        if (playerCount === 1) {
+          names.push(activeProf);
+        } else {
+          const draft = (rosterDraftNames[i] || "").trim();
+          names.push(draft || (i === 0 && activeProf !== "Guest" ? activeProf : `Player ${i + 1}`));
+        }
       }
 
       game.active = true;
@@ -1865,169 +1887,160 @@
       game.deck = shuffleArray(pl.tracks);
       game.deckCursor = 0;
       game.roundResolved = false;
+      game.nttTierIndex = 0;
       game.sessionLog = [];
 
-      game.players = config.playerNames.map((name) => ({
-        name,
-        score: 0,
-        streak: 0,
-        timeline: [],
-        guessTimes: [],
-        solvedYears: [],
-        nttAttempts: 0,
-        nttWins: 0,
-        daylistHits: 0
-      }));
-
-      if (config.mode === "hitster") {
-        for (let i = 0; i < config.playersCount; i++) {
-          const anchor = game.deck[game.deckCursor++];
-          if (anchor) game.players[i].timeline = [{ ...anchor }];
-        }
-      }
+      game.players = names.map((name) => {
+        const starterCard = config.mode === "hitster" ? [drawNextTrackFromDeck()] : [];
+        return {
+          name,
+          score: 0,
+          streak: 0,
+          timeline: starterCard,
+          nttAttempts: 0,
+          nttWins: 0,
+          daylistHits: 0,
+          solvedYears: []
+        };
+      });
 
       document.getElementById("lobby-panel").classList.add("hidden");
       document.getElementById("game-over-panel").classList.add("hidden");
       document.getElementById("active-game-stage").classList.remove("hidden");
 
+      const modeLabels = { ntt: "Name That Tune", hitster: "Music Timeline", daylist: "Guess the Daylist" };
+      document.getElementById("active-mode-badge").textContent = modeLabels[config.mode] || "Game";
+      document.getElementById("active-playlist-heading").textContent = pl.title;
+
       prepareCurrentTurn(false);
     }
 
-    function prepareCurrentTurn(showCurtain) {
+    function prepareCurrentTurn(showPassCurtain) {
       audioController.stop();
       game.roundResolved = false;
       game.nttTierIndex = 0;
+      game.currentTrack = drawNextTrackFromDeck();
       game.roundStartTime = performance.now();
 
-      if (game.deckCursor >= game.deck.length) {
-        game.deck = shuffleArray(getSelectedPlaylist().tracks);
-        game.deckCursor = 0;
-      }
-
-      game.currentTrack = game.deck[game.deckCursor++];
+      // Reset vinyl label to mystery state
       const art = document.getElementById("vinyl-center-art");
       art.classList.add("hidden");
       art.src = "";
       document.getElementById("vinyl-center-mystery").classList.remove("hidden");
+      document.getElementById("player-status-label").textContent = "Ready to play";
+      document.getElementById("player-timer-current").textContent = "0.0s";
 
-      const modeLabels = { ntt: "Name That Tune", hitster: "Music Timeline", daylist: "Guess the Daylist" };
-      document.getElementById("active-mode-badge").textContent = modeLabels[config.mode];
-      document.getElementById("active-playlist-heading").textContent = getSelectedPlaylist().title;
-
-      if (config.mode === "hitster") {
-        const cur = game.players[game.turnIndex];
-        document.getElementById("active-round-counter").textContent = `${cur.name} · ${cur.timeline.length}/${config.hitsterGoal} Cards`;
-      } else {
-        document.getElementById("active-round-counter").textContent = `Round ${game.roundNumber} of ${config.roundsToPlay}`;
-      }
+      const roundText = config.mode === "hitster"
+        ? `Turn ${game.roundNumber} · First to ${config.hitsterGoal} cards`
+        : `Round ${game.roundNumber} of ${config.roundsToPlay}`;
+      document.getElementById("active-round-counter").textContent = roundText;
 
       renderScoreboard();
 
-      const curtain = document.getElementById("pass-curtain-panel");
-      const workspace = document.getElementById("gameplay-workspace");
-      if (config.playersCount > 1 && showCurtain) {
-        document.getElementById("pass-curtain-heading").textContent = `${game.players[game.turnIndex].name}'s Turn`;
-        curtain.classList.remove("hidden");
-        workspace.classList.add("hidden");
-      } else {
-        curtain.classList.add("hidden");
-        workspace.classList.remove("hidden");
-      }
-
+      // Toggle mode-specific panels
+      document.getElementById("round-reveal-card").classList.add("hidden");
       document.getElementById("panel-mode-ntt").classList.toggle("hidden", config.mode !== "ntt");
       document.getElementById("panel-mode-hitster").classList.toggle("hidden", config.mode !== "hitster");
       document.getElementById("panel-mode-daylist").classList.toggle("hidden", config.mode !== "daylist");
       document.getElementById("daylist-clip-selector").classList.toggle("hidden", config.mode !== "daylist");
-      document.getElementById("round-reveal-card").classList.add("hidden");
 
       if (config.mode === "ntt") {
         document.getElementById("ntt-guess-input").value = "";
         document.getElementById("ntt-autocomplete-list").classList.add("hidden");
         renderNttTiers();
       } else if (config.mode === "hitster") {
-        setupHitsterRoundUI();
+        const player = game.players[game.turnIndex];
+        document.getElementById("hitster-progress-label").textContent = `${player.timeline.length} / ${config.hitsterGoal} Cards`;
+        document.getElementById("hitster-exact-year-box").classList.toggle("hidden", !config.hitsterExactBonus);
+        document.getElementById("hitster-exact-year-input").value = "";
+        document.getElementById("player-timer-max").textContent = "15.0s";
+        renderHitsterTimeline();
       } else if (config.mode === "daylist") {
         setupDaylistRoundUI();
+      }
+
+      if (showPassCurtain && config.playersCount > 1) {
+        const currentPlayer = game.players[game.turnIndex];
+        document.getElementById("pass-curtain-heading").textContent = `${currentPlayer.name}'s Turn`;
+        document.getElementById("gameplay-workspace").classList.add("hidden");
+        document.getElementById("pass-curtain-panel").classList.remove("hidden");
+      } else {
+        document.getElementById("pass-curtain-panel").classList.add("hidden");
+        document.getElementById("gameplay-workspace").classList.remove("hidden");
       }
     }
 
     function renderScoreboard() {
       const container = document.getElementById("scoreboard-container");
       container.innerHTML = "";
-      container.className = "flex flex-wrap items-center gap-2";
-      for (let i = 0; i < config.playersCount; i++) {
-        const p = game.players[i];
-        const isCur = i === game.turnIndex;
-        const badge = document.createElement("div");
-        badge.className = `px-3 py-1.5 rounded-xl border text-right transition ${
-          isCur ? "bg-seagreen-500/20 border-seagreen-400/50 text-white" : "bg-lounge-950 border-lounge-700 text-gray-400"
-        }`;
-        const sub = config.mode === "hitster"
-          ? `${p.timeline.length}/${config.hitsterGoal} · ${p.score} pts`
-          : `${p.score} pts · 🔥 ${p.streak}`;
-        badge.innerHTML = `<div class="text-xs font-semibold truncate max-w-[115px]">${p.name}</div><div class="text-[11px] font-mono ${isCur ? "text-seagreen-300" : "text-gray-500"}">${sub}</div>`;
-        container.appendChild(badge);
-      }
+      game.players.forEach((p, idx) => {
+        const isCurrent = idx === game.turnIndex;
+        const pill = document.createElement("div");
+        pill.className = isCurrent
+          ? "px-3 py-1.5 rounded-xl bg-seagreen-500/20 border border-seagreen-400 text-xs font-mono"
+          : "px-3 py-1.5 rounded-xl bg-lounge-800 border border-lounge-700 text-xs font-mono opacity-75";
+        const metric = config.mode === "hitster"
+          ? `${p.timeline.length}/${config.hitsterGoal} cards · ${p.score} pts`
+          : `${p.score} pts`;
+        pill.innerHTML = `<div class="font-bold text-white">${p.name}</div><div class="text-seagreen-300">${metric}</div>`;
+        container.appendChild(pill);
+      });
     }
 
-    // --- Name That Tune ---
+    // --- Name That Tune Helpers ---
     function renderNttTiers() {
       const tier = NTT_TIERS[game.nttTierIndex];
       document.getElementById("ntt-points-badge").textContent = `${tier.points} pts available`;
       document.getElementById("player-timer-max").textContent = `${tier.seconds.toFixed(1)}s`;
 
-      const bars = document.getElementById("ntt-tier-bars");
-      bars.innerHTML = "";
-      NTT_TIERS.forEach((t, idx) => {
-        const el = document.createElement("div");
-        el.className = "rounded-lg py-1.5 text-center font-mono text-xs border transition";
-        if (idx < game.nttTierIndex) el.classList.add("bg-rose-500/15", "border-rose-500/30", "text-rose-300");
-        else if (idx === game.nttTierIndex) el.classList.add("bg-seagreen-500/20", "border-seagreen-400", "text-seagreen-300", "font-bold");
-        else el.classList.add("bg-lounge-950", "border-lounge-700", "text-gray-500");
-        el.textContent = t.label;
-        bars.appendChild(el);
-      });
-
       const skipBtn = document.getElementById("btn-ntt-skip-tier");
       skipBtn.disabled = game.nttTierIndex >= NTT_TIERS.length - 1;
       skipBtn.classList.toggle("opacity-40", skipBtn.disabled);
+
+      const bar = document.getElementById("ntt-tier-bars");
+      bar.innerHTML = "";
+      NTT_TIERS.forEach((t, idx) => {
+        const cell = document.createElement("div");
+        cell.className = idx === game.nttTierIndex
+          ? "rounded-lg py-1.5 px-2 text-center font-mono text-[11px] font-bold bg-seagreen-400 text-lounge-950"
+          : idx < game.nttTierIndex
+            ? "rounded-lg py-1.5 px-2 text-center font-mono text-[11px] bg-lounge-800 text-gray-500 line-through"
+            : "rounded-lg py-1.5 px-2 text-center font-mono text-[11px] bg-lounge-950 border border-lounge-700 text-gray-400";
+        cell.textContent = `${t.label} · ${t.points}`;
+        bar.appendChild(cell);
+      });
     }
 
     function updateNttAutocomplete(query) {
       const list = document.getElementById("ntt-autocomplete-list");
-      const q = query.trim().toLowerCase();
-      if (!q) {
+      const q = (query || "").trim().toLowerCase();
+      if (q.length < 2) {
         list.classList.add("hidden");
         return;
       }
 
-      const pool = [];
-      const seen = new Set();
-      allPlaylists.forEach((pl) => {
-        pl.tracks.forEach((t) => {
-          const k = `${t.title}::${t.artist}`.toLowerCase();
-          if (!seen.has(k)) { seen.add(k); pool.push(t); }
-        });
-      });
+      const pl = getSelectedPlaylist();
+      const matches = pl.tracks
+        .filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
+        .slice(0, 6);
 
-      const matches = pool.filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)).slice(0, 6);
       if (!matches.length) {
         list.classList.add("hidden");
         return;
       }
 
       list.innerHTML = "";
-      matches.forEach((t) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "w-full text-left px-3.5 py-2 text-xs hover:bg-lounge-700 flex items-center justify-between gap-2 text-gray-200 cursor-pointer";
-        btn.innerHTML = `<span class="font-semibold text-white truncate">${t.title}</span><span class="text-gray-400 shrink-0">${t.artist}</span>`;
-        btn.addEventListener("click", () => {
-          document.getElementById("ntt-guess-input").value = t.title;
+      matches.forEach((m) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "w-full text-left px-3.5 py-2 text-xs hover:bg-lounge-700 flex items-center justify-between gap-2 transition cursor-pointer";
+        item.innerHTML = `<span class="font-semibold text-white truncate">${m.title}</span><span class="text-gray-400 truncate shrink-0">${m.artist}</span>`;
+        item.addEventListener("click", () => {
+          document.getElementById("ntt-guess-input").value = m.title;
           list.classList.add("hidden");
           document.getElementById("ntt-guess-input").focus();
         });
-        list.appendChild(btn);
+        list.appendChild(item);
       });
       list.classList.remove("hidden");
     }
@@ -2040,27 +2053,22 @@
       if (!guess) return;
 
       document.getElementById("ntt-autocomplete-list").classList.add("hidden");
-      const track = game.currentTrack;
       const player = game.players[game.turnIndex];
 
-      if (checkTrackGuess(guess, track)) {
-        const tier = NTT_TIERS[game.nttTierIndex];
-        const elapsed = Math.max(0.5, (performance.now() - game.roundStartTime) / 1000);
-        const speedBonus = elapsed < 6 ? 100 : 0;
-        const pts = tier.points + speedBonus;
-
+      if (checkTrackGuess(guess, game.currentTrack)) {
+        const pts = NTT_TIERS[game.nttTierIndex].points;
         player.score += pts;
         player.streak += 1;
         player.nttAttempts += 1;
         player.nttWins += 1;
-        if (track.year) player.solvedYears.push(track.year);
-
+        player.solvedYears.push(Number(game.currentTrack.year) || 2000);
         resolveTurn({
           won: true,
           pointsDelta: pts,
-          badgeText: speedBonus ? `Nailed It! (+${speedBonus} Speed Bonus)` : `Identified at ${tier.label}!`
+          badgeText: `Nailed It (${NTT_TIERS[game.nttTierIndex].label} snippet)!`
         });
       } else if (game.nttTierIndex < NTT_TIERS.length - 1) {
+        audioController.stop();
         game.nttTierIndex += 1;
         renderNttTiers();
         showToast(`Not "${guess}" — unlocked ${NTT_TIERS[game.nttTierIndex].label} snippet!`, "info");
@@ -2068,62 +2076,51 @@
       } else {
         player.streak = 0;
         player.nttAttempts += 1;
-        resolveTurn({ won: false, pointsDelta: 0, badgeText: "Out of Snippets" });
+        resolveTurn({
+          won: false,
+          pointsDelta: 0,
+          badgeText: "Out of Snippets"
+        });
       }
     }
 
-    // --- Hitster Timeline ---
-    function setupHitsterRoundUI() {
-      const player = game.players[game.turnIndex];
-      document.getElementById("hitster-progress-label").textContent = `${player.timeline.length} / ${config.hitsterGoal} Cards`;
-      document.getElementById("hitster-exact-year-box").classList.toggle("hidden", !config.hitsterExactBonus);
-      document.getElementById("hitster-exact-year-input").value = "";
-      document.getElementById("player-timer-max").textContent = "15.0s";
-      renderHitsterTimeline();
-    }
-
+    // --- Music Timeline (Hitster) Renderer ---
     function renderHitsterTimeline() {
+      const player = game.players[game.turnIndex];
+      const timeline = [...player.timeline].sort((a, b) => a.year - b.year);
+      player.timeline = timeline;
+
       const container = document.getElementById("hitster-timeline-track");
       container.innerHTML = "";
-      const timeline = game.players[game.turnIndex].timeline;
 
-      for (let slotIdx = 0; slotIdx <= timeline.length; slotIdx++) {
-        const slotBtn = document.createElement("button");
-        slotBtn.type = "button";
-        slotBtn.className = "timeline-slot-btn min-w-[100px] px-2.5 py-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center text-center gap-1 transition cursor-pointer shrink-0";
+      const makeSlotBtn = (slotIdx, labelText) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "timeline-slot-btn min-w-[104px] px-3 py-4 rounded-xl border-2 border-dashed text-xs font-mono font-bold text-seagreen-300 flex flex-col items-center justify-center gap-1 shrink-0 transition cursor-pointer";
+        btn.innerHTML = `<span>+ Place Here</span><span class="text-[10px] opacity-80">${labelText}</span>`;
+        btn.addEventListener("click", () => handleHitsterPlace(slotIdx));
+        return btn;
+      };
 
-        let slotLabel = "Place Here";
-        let rangeHint = "";
-        if (slotIdx === 0 && timeline.length > 0) {
-          slotLabel = `Before ${timeline[0].year}`;
-          rangeHint = `≤ ${timeline[0].year}`;
-        } else if (slotIdx === timeline.length && timeline.length > 0) {
-          slotLabel = `After ${timeline[timeline.length - 1].year}`;
-          rangeHint = `≥ ${timeline[timeline.length - 1].year}`;
-        } else if (timeline.length > 0) {
-          slotLabel = "Between";
-          rangeHint = `${timeline[slotIdx - 1].year} & ${timeline[slotIdx].year}`;
-        }
+      container.appendChild(makeSlotBtn(0, timeline.length ? `≤ ${timeline[0].year}` : "First Card"));
 
-        slotBtn.innerHTML = `<span class="text-seagreen-300 font-bold text-base">+</span><span class="text-[11px] font-mono font-semibold text-emerald-100">${slotLabel}</span><span class="text-[10px] font-mono text-gray-400">${rangeHint}</span>`;
-        slotBtn.addEventListener("click", () => handleHitsterPlace(slotIdx));
-        container.appendChild(slotBtn);
+      timeline.forEach((card, idx) => {
+        const el = document.createElement("div");
+        el.className = "lounge-subcard min-w-[140px] max-w-[160px] p-3 rounded-xl flex flex-col justify-between shrink-0";
+        el.innerHTML = `
+          <div class="font-mono text-lg font-bold text-seagreen-300">${card.year}</div>
+          <div class="mt-2">
+            <div class="font-semibold text-xs text-white line-clamp-2">${card.title}</div>
+            <div class="text-[11px] text-gray-400 truncate mt-0.5">${card.artist}</div>
+          </div>
+        `;
+        container.appendChild(el);
 
-        if (slotIdx < timeline.length) {
-          const card = timeline[slotIdx];
-          const cardEl = document.createElement("div");
-          cardEl.className = "w-36 rounded-xl bg-lounge-800 border border-lounge-600 p-3 flex flex-col justify-between shrink-0 shadow-md";
-          cardEl.innerHTML = `
-            <div class="flex items-center justify-between gap-1 mb-1.5">
-              <span class="font-mono font-bold text-sm px-2 py-0.5 rounded bg-seagreen-400 text-lounge-950">${card.year}</span>
-              <span class="text-[10px] font-mono text-gray-400">#${slotIdx + 1}</span>
-            </div>
-            <div class="text-xs font-bold text-white line-clamp-2 leading-snug">${card.title}</div>
-            <div class="text-[11px] text-gray-400 truncate mt-1">${card.artist}</div>
-          `;
-          container.appendChild(cardEl);
-        }
-      }
+        const rightLabel = idx + 1 < timeline.length
+          ? `${card.year}–${timeline[idx + 1].year}`
+          : `≥ ${card.year}`;
+        container.appendChild(makeSlotBtn(idx + 1, rightLabel));
+      });
     }
 
     function handleHitsterPlace(slotIdx) {
