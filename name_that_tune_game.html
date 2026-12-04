@@ -914,6 +914,43 @@
     /* =========================================================================
        2. SPOTIFY OAUTH 2.0 PKCE FLOW & WEB API CLIENT
        ========================================================================= */
+function itunesSearch(params) {
+  return new Promise((resolve, reject) => {
+    const callbackName =
+      `itunesCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+    const url = new URL("https://itunes.apple.com/search");
+    Object.entries(params).forEach(([key, value]) => {
+      url.searchParams.set(key, value);
+    });
+    url.searchParams.set("callback", callbackName);
+
+    const script = document.createElement("script");
+    const cleanup = () => {
+      delete window[callbackName];
+      script.remove();
+      clearTimeout(timeout);
+    };
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("iTunes search timed out"));
+    }, 10000);
+
+    window[callbackName] = (data) => {
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error("iTunes JSONP request failed"));
+    };
+
+    script.src = url.toString();
+    document.head.appendChild(script);
+  });
+}
     function getConfiguredSpotifyClientId() {
       const stored = (localStorage.getItem(STORAGE_KEYS.SPOTIFY_CLIENT_ID) || "").trim();
       return (SPOTIFY_CLIENT_ID || stored || "").trim();
@@ -1314,11 +1351,13 @@
     }
 
     async function lookupEarliestOriginalYear(title, artist, currentYear) {
-      const q = encodeURIComponent(cleanTrackQuery(title, artist));
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=10`);
-        if (!res.ok) return currentYear;
-        const data = await res.json();
+            const data = await itunesSearch({
+              term: cleanTrackQuery(track.title, track.artist),
+              media: "music",
+              entity: "song",
+              limit: 5
+            });
         const results = Array.isArray(data.results) ? data.results : [];
         const targetArtist = (artist || "").toLowerCase().trim();
         const targetCoreTitle = normalizeText(cleanTrackQuery(title, ""));
@@ -1373,11 +1412,13 @@
         }
       }
 
-      const q = encodeURIComponent(cleanTrackQuery(track.title, track.artist));
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=music&entity=song&limit=5`);
-        if (!res.ok) throw new Error("iTunes fetch failed");
-        const data = await res.json();
+          const data = await itunesSearch({
+            term: cleanTrackQuery(track.title, track.artist),
+            media: "music",
+            entity: "song",
+            limit: 5
+          });
         if (Array.isArray(data.results) && data.results.length > 0) {
           const targetArtist = (track.artist || "").toLowerCase();
           const best =
@@ -1473,7 +1514,7 @@
                   this.audio.removeEventListener("error", done);
                   resolve();
                 };
-                const fallbackWait = setTimeout(done, 1800);
+                const fallbackWait = setTimeout(done, 3200);
                 this.audio.addEventListener("canplay", done, { once: true });
                 this.audio.addEventListener("error", done, { once: true });
               });
@@ -2543,8 +2584,12 @@
         const box = document.getElementById("itunes-search-results");
         box.innerHTML = `<p class="text-xs font-mono text-seagreen-300 py-4 text-center">Searching songs...</p>`;
         try {
-          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=15`);
-          const data = await res.json();
+          const data = await itunesSearch({
+              term: q,
+              media: "music",
+              entity: "song",
+              limit: 15
+            });
           const items = data.results || [];
           if (!items.length) {
             box.innerHTML = `<p class="text-xs text-gray-400 py-4 text-center">No matching songs found.</p>`;
