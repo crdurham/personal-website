@@ -39,7 +39,7 @@
     "href": "notes/math2110/index.html#selected-materials",
     "title": "Multivariable Calculus",
     "section": "Selected Materials",
-    "text": "Selected Materials\n\n\nHonors Activity Slides: Gradient Descent (9/25/2026)\nHonors Activity Slides: Probability via Multiple Integrals (10/16/2026)\nHonors Activity Slides: The Arc Length Functional (11/13/2026)"
+    "text": "Selected Materials\n\n\nHonors Activity Slides: Gradient Descent (9/25/2026)\nHonors Activity Slides: Probability via Multiple Integrals (10/16/2026)\nHonors Activity Slides: The Arc Length Functional (11/13/2026)\nFull Course Notes"
   },
   {
     "objectID": "notes/math2110/index.html#sample-teaching-video",
@@ -123,7 +123,7 @@
     "href": "teaching.html",
     "title": "Teaching",
     "section": "",
-    "text": "I view teaching and learning as fundamentally human endeavors. My goal is to create a classroom in which students feel comfortable exploring unfamiliar ideas while developing the precision and rigor needed to do mathematics independently.\nI aim to connect abstract mathematical concepts to geometric intuition, concrete examples, and visual representations whenever possible.\nFor a full essay on my instructional approach, here is my teaching philosophy statement."
+    "text": "I view teaching and learning as fundamentally human endeavors. My goal is to create a classroom in which students feel comfortable exploring unfamiliar ideas while developing the precision and rigor needed to do mathematics independently.\nI aim to connect abstract mathematical concepts to geometric intuition, concrete examples, and visual representations whenever possible.\nFor a full essay on my instructional approach, here is my teaching philosophy statement. For a more comprehensive view of my approach to teaching and experience, here is my current teaching portfolio."
   },
   {
     "objectID": "teaching.html#teaching-experience",
@@ -187,5 +187,12 @@
     "title": "Gradients and Directional Derivatives",
     "section": "Example",
     "text": "Example\nLet\n\\[ f(x,y)=x^2+2y^2. \\]\n\n\n\n\n\n\nHint\n\n\n\n\n\nCalculate the two partial derivatives separately.\n\n\n\n\n\n\n\n\n\nSolution\n\n\n\n\n\nWe obtain\n\\[\nf_x=2x,\\qquad f_y=4y,\n\\]\nso\n\\[\n\\nabla f(x,y)=\\langle 2x,4y\\rangle.\n\\]\nAt \\((1,2)\\), this becomes\n\\[\n\\nabla f(1,2)=\\langle 2,8\\rangle.\n\\]"
+  },
+  {
+    "objectID": "notes/odes/index.html#sample-teaching-video",
+    "href": "notes/odes/index.html#sample-teaching-video",
+    "title": "Ordinary Differential Equations",
+    "section": "Sample Teaching Video",
+    "text": "Sample Teaching Video"
   }
 ]

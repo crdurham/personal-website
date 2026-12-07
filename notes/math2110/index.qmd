@@ -18,7 +18,7 @@ the multivariate Taylor expansion and how curvature appears in the second-order 
 - [Honors Activity Slides: Probability via Multiple Integrals (10/16/2026)](honors_calculusIII.html)
 - [Honors Activity Slides: The Arc Length Functional (11/13/2026)](honors_presentation_3.html)
 
-## Sample Teaching Video
+- [Full Course Notes](/files/MATH_2110_Full.pdf)
 
 <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; margin-top: 0.75rem;">
   <iframe
