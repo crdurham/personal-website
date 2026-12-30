@@ -1,0 +1,72 @@
+---
+title: "Reviewing My Evaluations"
+subtitle: "What Went Right? What Went Wrong?"
+date: "2026-12-30"
+---
+
+After every semester I eagerly await feedback from students through teaching evaluation surveys. Honestly,
+I'm not always sure what I specifically hope to gain from their responses, but there's undeniable value
+in taking a moment to read and reflect. The thought to write down my reflections didn't occur to me until
+recently, so I'll only go back to Spring 2025 rather than wading through the archives from 5 years ago.
+
+## 1. Spring 2025 -- Elementary Differential Equations
+
+#### Selected Positive Comment
+> "The most positive aspect of the way the instructor taught this course was it was structured extremely well. Everything was neat and organized I knew what assignments were due all the due date were consistent and the lectures and notes were all organized and taught in a well organized manner."
+
+Since this was my first time as the instructor of record for a course without a coordinator, it
+was my first time writing a syllabus, creating assignments and writing exams, and being the main lecturer.
+I'm glad the structural foundation of the class helped students understand the material in some way rather 
+than being a hindrance. 
+
+#### Selected Constructive Criticism
+> "I know the time we have is limited in the course, but I feel like there should be more ways in class to ensure students learning other than quizzes. Like maybe give us time to work through a problem on our own."
+
+This is something I do struggle with at times. When I was an undergraduate, I was a math
+major which often meant lectures were pretty cut and dried. The professor would write at the board and
+explain everything, but there wasn't much interactivity or time for us to go through problems
+on our own, and I respond well to that approach. It's good to be reminded that others don't 
+always learn well that way and to try new methods!
+
+
+## 2. Fall 2025 -- Calculus for Business and Economics
+
+#### Selected Positive Comment
+> "He explained everything with such detail and clear. He was also very engaging and nice. Even if a question was dumb, he always promoted the question and made it sound like a good question."
+
+It doesn't cross my mind whether a question is 'dumb' or not. If it's a bit poorly-phrased or
+doesn't quite make sense I know something was lost in translation, so it makes me try harder
+to restructure my explanation in the moment.
+
+#### Selected Constructive Criticism
+> "Maybe reward attendance w/ extra credit or something as only half the class ever showed up consistently."
+
+Incorporation of attendance or participation into the syllabus is a valid idea, especially
+now that homework will start to have a decreased or different role. It's also the only way
+to provide an external incentive to come to class regularly which could help bolster the environment.
+
+## 3. Fall 2026 -- Multivariable Calculus
+
+#### Selected Positive Comment
+> "Cole Durham was very thorough with the way he presented the material in class, very down–to–earth, and seemed to care about us in a way that made us more excited to learn the material presented to us."
+
+The last phrase encapsulates pretty much everything I could hope for in terms of why my 
+teaching philosophy is the way it is and how it can positively impact students.
+
+#### Selected Constructive Criticisms
+> "Sometimes we would go over class time because he did not go through all of the slides, even though there was only 10–12 slides to go through."
+
+> "The honors worksheets honestly seemed useless and made passing the class harder, since discussion with a TA just turned into learning a new topic like it was an actual class I was taking."
+
+On the former: completely agree and acknowledge that my timing was poor on a couple of the honors presentations. I was
+overly ambitious with the amount of stuff I tried to cover which defeated the purpose of trying to
+encourage students to explore advanced topics further on their own.
+
+On the latter: I'll take accountability while also defending myself here. I tried to emphasize that
+the honors walkthroughs were meant to give an overview of advanced topics *adjacent* to core course
+material, but I didn't do this quite enough or didn't convey it the right way. They were not constructed
+to address exam-relevant material, so in that sense I guess they were useless...but really this just highlights
+that in the future I should more clearly advertise the intention of honors work. As for making the class
+harder to pass: the four worksheets were covered entirely in class and provided an *extra* 40 possible Practice
+Problem Points (PPP) which could contribute to the 100 PPP needed for 10\% of the course grade. An additional
+opportunity to earn PPP can -- by definition -- only help your grade. 

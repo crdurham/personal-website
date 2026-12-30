@@ -131,7 +131,7 @@ ul.task-list li input[type="checkbox"] {
    
   <ul>
   <li><a href="#expository-mathematics" id="toc-expository-mathematics" class="nav-link active" data-scroll-target="#expository-mathematics">Expository Mathematics</a></li>
-  <li><a href="#teaching-reflections" id="toc-teaching-reflections" class="nav-link" data-scroll-target="#teaching-reflections">Teaching Reflections</a></li>
+  <li><a href="#teaching" id="toc-teaching" class="nav-link" data-scroll-target="#teaching">Teaching</a></li>
   <li><a href="#miscellaneous" id="toc-miscellaneous" class="nav-link" data-scroll-target="#miscellaneous">Miscellaneous</a></li>
   </ul>
 </nav>
@@ -163,9 +163,10 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="expository-mathematics">Expository Mathematics</h2>
 <p><a href="./posts/first-post.html">Welcome</a></p>
 </section>
-<section id="teaching-reflections" class="level2">
-<h2 class="anchored" data-anchor-id="teaching-reflections">Teaching Reflections</h2>
-<p><a href="./posts/teaching-reflections.html">Reflections Over Time</a></p>
+<section id="teaching" class="level2">
+<h2 class="anchored" data-anchor-id="teaching">Teaching</h2>
+<p><a href="./posts/teaching-reflections.html">General Reflections</a></p>
+<p><a href="./posts/teaching-reflections.html">Evaluations–My Take</a></p>
 </section>
 <section id="miscellaneous" class="level2">
 <h2 class="anchored" data-anchor-id="miscellaneous">Miscellaneous</h2>
@@ -246,7 +247,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/crdurham\.github\.io\/personal-website\/");
+        var filterRegex = new RegExp('/' + window.location.host + '/');
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }

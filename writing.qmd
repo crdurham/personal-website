@@ -11,7 +11,9 @@ and other miscellany. Will be added over time.
 
 [Welcome](posts/first-post.qmd) 
 
-## Teaching Reflections
-[Reflections Over Time](posts/teaching-reflections.qmd)
+## Teaching
+[General Reflections](posts/teaching-reflections.qmd)
+
+[Evaluations--My Take](posts/teaching-reflections.qmd)
 
 ## Miscellaneous
