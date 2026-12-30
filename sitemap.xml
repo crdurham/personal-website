@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://crdurham.github.io/personal-website/writing.html</loc>
-    <lastmod>2026-11-05T03:13:00.586Z</lastmod>
+    <lastmod>2026-12-30T19:53:39.279Z</lastmod>
   </url>
   <url>
     <loc>https://crdurham.github.io/personal-website/notes/math2110/index.html</loc>
@@ -17,12 +17,16 @@
     <lastmod>2026-11-17T15:29:32.914Z</lastmod>
   </url>
   <url>
-    <loc>https://crdurham.github.io/personal-website/research.html</loc>
-    <lastmod>2026-10-22T23:55:12.380Z</lastmod>
+    <loc>https://crdurham.github.io/personal-website/posts/evaluations-commentary.html</loc>
+    <lastmod>2026-12-30T21:15:18.423Z</lastmod>
   </url>
   <url>
     <loc>https://crdurham.github.io/personal-website/teaching.html</loc>
-    <lastmod>2026-12-07T22:31:59.077Z</lastmod>
+    <lastmod>2026-12-08T21:36:49.611Z</lastmod>
+  </url>
+  <url>
+    <loc>https://crdurham.github.io/personal-website/research.html</loc>
+    <lastmod>2026-10-22T23:55:12.380Z</lastmod>
   </url>
   <url>
     <loc>https://crdurham.github.io/personal-website/posts/first-post.html</loc>
